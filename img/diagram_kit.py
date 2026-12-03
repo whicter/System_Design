@@ -12,10 +12,11 @@ Usage:
 Icons are about 70 px wide and centered on (x, y). Leave about 50 px between an
 icon's center and an arrow end, and start downward arrows at y + 80 (below the text).
 
+Draw one flow that reads left to right, not separate rows.
 Keep diagrams short, so one fits on the screen without scrolling: rows about 180 px
 apart, first row at y = 75 (90 with a row title), height at most 55% of the width.
 In the doc, also set a width: ![name|800](img/my-diagram.svg).
-Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/sd[1-3]-architecture-small.svg
+Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/ (sd1-architecture-small, sd2-flow, sd3-flow)
 """
 import math
 
