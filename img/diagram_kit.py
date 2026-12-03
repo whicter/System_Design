@@ -10,8 +10,12 @@ Usage:
     d.save("img/my-diagram.svg")
 
 Icons are about 70 px wide and centered on (x, y). Leave about 50 px between an
-icon's center and an arrow end, and start downward arrows at y + 97 (below the text).
-Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/sd[1-3]-architecture.svg
+icon's center and an arrow end, and start downward arrows at y + 80 (below the text).
+
+Keep diagrams short, so one fits on the screen without scrolling: rows about 180 px
+apart, first row at y = 75 (90 with a row title), height at most 55% of the width.
+In the doc, also set a width: ![name|800](img/my-diagram.svg).
+Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/sd[1-3]-architecture-small.svg
 """
 import math
 
@@ -71,9 +75,9 @@ class Diagram:
 
     def node(self, x, y, icon, title, *subtitles):
         self.parts.append(f'<g transform="translate({x},{y})">{ICONS[icon]}</g>')
-        self.parts.append(f'<text x="{x}" y="{y + 64}" class="t">{_escape(title)}</text>')
+        self.parts.append(f'<text x="{x}" y="{y + 53}" class="t">{_escape(title)}</text>')
         for i, subtitle in enumerate(subtitles):
-            self.parts.append(f'<text x="{x}" y="{y + 83 + i * 17}" class="s">{_escape(subtitle)}</text>')
+            self.parts.append(f'<text x="{x}" y="{y + 70 + i * 16}" class="s">{_escape(subtitle)}</text>')
 
     def arrow(self, path, dashed=False):
         dash = ' stroke-dasharray="5 4"' if dashed else ''
@@ -87,20 +91,19 @@ class Diagram:
         self.parts.append(f'<circle cx="{x}" cy="{y}" r="12" fill="{BLUE}"/><text x="{x}" y="{y + 5}" '
                           f'style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">{letter}</text>')
 
-    def row_title(self, y, text, x=42):
+    def row_title(self, y, text, x=26):
         self.parts.append(f'<text x="{x}" y="{y}" style="font-size:15px;font-weight:600;fill:{BLUE}">{_escape(text)}</text>')
 
     def row_line(self, y):
-        self.parts.append(f'<path d="M21,{y} H{self.width - 21}" stroke="#D5DEE8" stroke-width="1.4"/>')
+        self.parts.append(f'<path d="M9,{y} H{self.width - 9}" stroke="#D5DEE8" stroke-width="1.4"/>')
 
     def save(self, path):
         w, h = self.width, self.height
         svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">',
                '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>',
                '<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>',
-               f'<rect width="{w}" height="{h}" fill="#fff"/><rect x="20" y="20" width="{w - 40}" height="{h - 90}" fill="none" stroke="#111" stroke-width="1.6"/>',
+               f'<rect width="{w}" height="{h}" fill="#fff"/><rect x="8" y="8" width="{w - 16}" height="{h - 50}" fill="none" stroke="#111" stroke-width="1.6"/>',
                *self.parts,
-               f'<rect x="{w / 2 - 400}" y="{h - 54}" width="800" height="38" rx="5" fill="#F6F8FB"/>',
-               f'<text x="{w / 2}" y="{h - 29}" class="t">{_escape(self.caption)}</text></svg>']
+               f'<text x="{w / 2}" y="{h - 15}" class="t">{_escape(self.caption)}</text></svg>']
         with open(path, "w", encoding="utf-8") as output:
             output.write("\n".join(svg))
