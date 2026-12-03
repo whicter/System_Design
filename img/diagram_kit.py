@@ -16,7 +16,7 @@ Draw one flow that reads left to right, not separate rows.
 Keep diagrams short, so one fits on the screen without scrolling: rows about 180 px
 apart, first row at y = 75 (90 with a row title), height at most 55% of the width.
 In the doc, also set a width: ![name|800](img/my-diagram.svg).
-Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/ (sd1-architecture-small, sd2-flow, sd3-flow)
+Examples: Inteview_Prep/2026-2027/Inteviews/Intuit_2026/img/ (sd1-architecture-small, sd2-flow, sd2-1/2/3-*, sd3-flow2)
 """
 import math
 
@@ -59,6 +59,8 @@ ICONS = {
     "vector": _g('<path d="M-30,-30 V30 H32" fill="none"/><path d="M-14,12 h0.1 M-4,2 h0.1 M-12,-6 h0.1 M18,-20 h0.1 M20,10 h0.1" stroke-width="9"/>'),
     "model": _g('<path d="M-24,-20 L22,-10 M-24,-20 L22,14 M-24,2 L22,-10 M-24,2 L22,14 M-24,24 L22,-10 M-24,24 L22,14" stroke-width="1.6"/>'
                 '<circle cx="-24" cy="-20" r="8"/><circle cx="-24" cy="2" r="8"/><circle cx="-24" cy="24" r="8"/><circle cx="22" cy="-10" r="8"/><circle cx="22" cy="14" r="8"/>'),
+    "clock": _g('<circle r="31"/><path d="M0,-18 V0 L13,9" fill="none"/>'),   # scheduler
+    "alert": _g('<path d="M-26,18 C-18,8 -20,-4 -18,-12 C-14,-34 14,-34 18,-12 C20,-4 18,8 26,18 Z"/><path d="M-7,25 C-4,32 4,32 7,25" fill="none"/>'),
     "archive": _g('<rect x="-32" y="-24" width="64" height="16" rx="4"/><path d="M-27,-8 H27 V26 H-27 Z M-8,4 H8"/>'),  # batch job, files
     "llm": _g('<path d="M-28,28 C-48,28 -48,2 -27,2 C-28,-24 4,-34 15,-14 C34,-22 46,0 35,8 C48,14 42,28 29,28 Z"/>'
               f'<path d="M0,-8 L4,5 L17,9 L4,13 L0,26 L-4,13 L-17,9 L-4,5 Z" fill="{ORANGE}" stroke="none"/>', ORANGE, "#FDF3EA"),
