@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1200" height="520" fill="#fff"/><rect x="8" y="8" width="1184" height="470" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(80,230)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="80" y="283" class="t">Client</text>
+<text x="80" y="300" class="s">writes a key</text>
+<g transform="translate(260,230)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="260" y="283" class="t">Load balancer</text>
+<text x="260" y="300" class="s">or smart client</text>
+<g transform="translate(470,230)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g>
+<text x="470" y="283" class="t">Node A</text>
+<text x="470" y="300" class="s">coordinator, new vector clock</text>
+<g transform="translate(760,75)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g>
+<text x="760" y="128" class="t">Node B</text>
+<text x="760" y="145" class="s">replica 2, acks</text>
+<g transform="translate(760,230)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g>
+<text x="760" y="283" class="t">Node C</text>
+<text x="760" y="300" class="s">replica 3, down</text>
+<g transform="translate(760,385)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g>
+<text x="760" y="438" class="t">Node D</text>
+<text x="760" y="455" class="s">next healthy node</text>
+<g transform="translate(1050,230)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="1050" y="283" class="t">Anti-entropy</text>
+<text x="1050" y="300" class="s">Merkle trees, B vs C</text>
+<path d="M118,230 L208,230" class="arr"/>
+<path d="M312,230 L418,230" class="arr"/>
+<text x="163" y="215" class="l" style="text-anchor:middle">1. put</text>
+<path d="M520,200 L705,95" class="arr"/>
+<text x="600" y="128" class="l" style="text-anchor:end">2. copy</text>
+<path d="M528,230 L705,230" class="arr" stroke-dasharray="5 4"/>
+<text x="615" y="215" class="l" style="text-anchor:middle">2. copy (fails)</text>
+<path d="M520,262 L705,365" class="arr"/>
+<text x="600" y="340" class="l" style="text-anchor:end">3. copy + hint</text>
+<path d="M812,370 C880,340 880,270 812,240" class="arr"/>
+<text x="880" y="312" class="l" style="text-anchor:start">4. hand back</text>
+<path d="M995,205 L812,95" class="arr"/>
+<path d="M995,230 L812,230" class="arr"/>
+<text x="600.0" y="505" class="t">Dynamo-style put: N = 3, W = 2; while C is down, D keeps C's copy as a hint</text></svg>

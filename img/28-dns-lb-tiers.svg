@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 740" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1400" height="740" fill="#fff"/><rect x="8" y="8" width="1384" height="690" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(110,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="110" y="373" class="t">User</text>
+<text x="110" y="390" class="s">browser or app</text>
+<g transform="translate(340,130)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g>
+<text x="340" y="183" class="t">DNS resolver</text>
+<text x="340" y="200" class="s">ISP or public, caches</text>
+<g transform="translate(620,130)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="620" y="183" class="t">Root servers</text>
+<text x="620" y="200" class="s">point to .com servers</text>
+<g transform="translate(870,130)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="870" y="183" class="t">TLD servers</text>
+<text x="870" y="200" class="s">point to company DNS</text>
+<g transform="translate(1130,130)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1130" y="183" class="t">Authoritative DNS</text>
+<text x="1130" y="200" class="s">nearest healthy region</text>
+<path d="M150,285 L290,150" class="arr"/>
+<circle cx="220" cy="218" r="12" fill="#2F5D8C"/><text x="220" y="223" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">1</text>
+<path d="M392,130 L566,130" class="arr"/>
+<circle cx="480" cy="130" r="12" fill="#2F5D8C"/><text x="480" y="135" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">2</text>
+<path d="M370,92 Q610,30 852,88" class="arr"/>
+<circle cx="610" cy="61" r="12" fill="#2F5D8C"/><text x="610" y="66" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">3</text>
+<path d="M325,92 Q730,-20 1112,88" class="arr"/>
+<circle cx="1000" cy="47" r="12" fill="#2F5D8C"/><text x="1000" y="52" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">4</text>
+<g transform="translate(360,490)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="360" y="543" class="t">ECMP routers</text>
+<text x="360" y="560" class="s">spread packets</text>
+<g transform="translate(620,490)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="620" y="543" class="t">L4 load balancers</text>
+<text x="620" y="560" class="s">same connection, same L7</text>
+<g transform="translate(880,490)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="880" y="543" class="t">L7 load balancers</text>
+<text x="880" y="560" class="s">end TLS, read the path</text>
+<g transform="translate(1170,380)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1170" y="433" class="t">Slides servers</text>
+<text x="1170" y="450" class="s">several instances</text>
+<g transform="translate(1170,590)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1170" y="643" class="t">Docs servers</text>
+<text x="1170" y="660" class="s">several instances</text>
+<path d="M150,360 L310,460" class="arr"/>
+<circle cx="230" cy="410" r="12" fill="#2F5D8C"/><text x="230" y="415" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">5</text>
+<path d="M410,490 L568,490" class="arr"/>
+<circle cx="489" cy="490" r="12" fill="#2F5D8C"/><text x="489" y="495" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">6</text>
+<path d="M672,490 L828,490" class="arr"/>
+<circle cx="750" cy="490" r="12" fill="#2F5D8C"/><text x="750" y="495" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">7</text>
+<path d="M930,470 L1112,395" class="arr"/>
+<circle cx="1020" cy="433" r="12" fill="#2F5D8C"/><text x="1020" y="438" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M930,510 L1112,580" class="arr"/>
+<circle cx="1020" cy="545" r="12" fill="#2F5D8C"/><text x="1020" y="550" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<text x="700.0" y="725" class="t">Name lookup first (1-4), then the request passes three load-balancer tiers (5-7) and is routed by path (A, B)</text></svg>

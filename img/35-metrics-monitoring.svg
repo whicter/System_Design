@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 650" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1400" height="650" fill="#fff"/><rect x="8" y="8" width="1384" height="600" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(90,90)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="90" y="143" class="t">1. Services</text>
+<text x="90" y="160" class="s">emit or expose</text>
+<g transform="translate(250,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="250" y="143" class="t">Load balancer</text>
+<text x="250" y="160" class="s">spreads pushes</text>
+<g transform="translate(410,90)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="410" y="143" class="t">2. Collectors</text>
+<text x="410" y="160" class="s">validate, quotas</text>
+<g transform="translate(570,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="570" y="143" class="t">3. Kafka</text>
+<text x="570" y="160" class="s">keyed by series</text>
+<g transform="translate(730,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="730" y="143" class="t">4. Stream processor</text>
+<text x="730" y="160" class="s">pre-aggregates</text>
+<g transform="translate(890,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="890" y="143" class="t">5. TSDB</text>
+<text x="890" y="160" class="s">raw 10 s, 7 days</text>
+<g transform="translate(1060,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-24" width="64" height="16" rx="4"/><path d="M-27,-8 H27 V26 H-27 Z M-8,4 H8"/></g></g>
+<text x="1060" y="143" class="t">6. Blob storage</text>
+<text x="1060" y="160" class="s">1-min, 1-h rollups</text>
+<path d="M140,90 L200,90" class="arr"/>
+<path d="M300,90 L360,90" class="arr"/>
+<path d="M460,90 L520,90" class="arr"/>
+<path d="M620,90 L680,90" class="arr"/>
+<path d="M780,90 L840,90" class="arr"/>
+<path d="M940,90 L1010,90" class="arr"/>
+<g transform="translate(570,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="570" y="353" class="t">Engineer</text>
+<text x="570" y="370" class="s">opens a dashboard</text>
+<g transform="translate(890,300)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="890" y="353" class="t">Query service</text>
+<text x="890" y="370" class="s">cache for hot panels</text>
+<path d="M610,300 L840,300" class="arr"/>
+<path d="M890,250 L890,170" class="arr"/>
+<g transform="translate(1060,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="31"/><path d="M0,-18 V0 L13,9" fill="none"/></g></g>
+<text x="1060" y="353" class="t">7. Alert evaluator</text>
+<text x="1060" y="370" class="s">checks recent windows</text>
+<g transform="translate(1250,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-26,18 C-18,8 -20,-4 -18,-12 C-14,-34 14,-34 18,-12 C20,-4 18,8 26,18 Z"/><path d="M-7,25 C-4,32 4,32 7,25" fill="none"/></g></g>
+<text x="1250" y="353" class="t">8. Alert manager</text>
+<text x="1250" y="370" class="s">group, dedupe</text>
+<path d="M948,100 L1025,250" class="arr"/>
+<path d="M1110,300 L1200,300" class="arr"/>
+<g transform="translate(1250,500)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="1250" y="553" class="t">On-call</text>
+<text x="1250" y="570" class="s">paged first</text>
+<g transform="translate(1060,500)"><g fill="#FDF3EA" stroke="#D9762B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,28 C-48,28 -48,2 -27,2 C-28,-24 4,-34 15,-14 C34,-22 46,0 35,8 C48,14 42,28 29,28 Z"/><path d="M0,-8 L4,5 L17,9 L4,13 L0,26 L-4,13 L-17,9 L-4,5 Z" fill="#D9762B" stroke="none"/></g></g>
+<text x="1060" y="553" class="t">9. AI assistant</text>
+<text x="1060" y="570" class="s">read-only, follow-up</text>
+<path d="M1250,380 L1250,450" class="arr"/>
+<path d="M1210,392 L1105,455" class="arr" stroke-dasharray="5 4"/>
+<path d="M1110,500 L1200,500" class="arr" stroke-dasharray="5 4"/>
+<text x="700.0" y="635" class="t">Metrics: buffered ingest into a TSDB; alerts read hot data and page before any AI runs</text></svg>

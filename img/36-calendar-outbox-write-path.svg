@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 650" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1460" height="650" fill="#fff"/><rect x="8" y="8" width="1444" height="600" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(90,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="90" y="143" class="t">Client</text>
+<text x="90" y="160" class="s">edits an event</text>
+<g transform="translate(250,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-32 L28,-21 V0 C28,18 14,28 0,34 C-14,28 -28,18 -28,0 V-21 Z"/><path d="M-11,1 L-3,9 L12,-8" fill="none"/></g></g>
+<text x="250" y="143" class="t">API gateway</text>
+<text x="250" y="160" class="s">auth, rate limit</text>
+<g transform="translate(410,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="410" y="143" class="t">Load balancer</text>
+<text x="410" y="160" class="s">stateless API</text>
+<g transform="translate(590,90)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="590" y="143" class="t">1. Event service</text>
+<text x="590" y="160" class="s">checks key, version</text>
+<g transform="translate(780,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="780" y="143" class="t">2. Event DB</text>
+<text x="780" y="160" class="s">event + outbox, 1 txn</text>
+<g transform="translate(970,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="970" y="143" class="t">3. Outbox relay</text>
+<text x="970" y="160" class="s">publishes commits</text>
+<g transform="translate(1150,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="1150" y="143" class="t">4. Pub-sub</text>
+<text x="1150" y="160" class="s">change events</text>
+<path d="M130,90 L200,90" class="arr"/>
+<path d="M290,90 L360,90" class="arr"/>
+<path d="M450,90 L540,90" class="arr"/>
+<path d="M640,90 L730,90" class="arr"/>
+<path d="M830,90 L920,90" class="arr"/>
+<path d="M1020,90 L1100,90" class="arr"/>
+<g transform="translate(950,320)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="950" y="373" class="t">Sync service</text>
+<text x="950" y="390" class="s">change log, tokens</text>
+<g transform="translate(1150,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="1150" y="373" class="t">Invitation worker</text>
+<text x="1150" y="390" class="s">attendee views</text>
+<g transform="translate(1350,320)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1350" y="373" class="t">Notification</text>
+<text x="1350" y="390" class="s">reminder jobs</text>
+<path d="M1105,175 L985,262" class="arr"/>
+<circle cx="1045" cy="218" r="12" fill="#2F5D8C"/><text x="1045" y="223" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M1150,175 L1150,252" class="arr"/>
+<circle cx="1150" cy="213" r="12" fill="#2F5D8C"/><text x="1150" y="218" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M1195,175 L1315,262" class="arr"/>
+<circle cx="1255" cy="218" r="12" fill="#2F5D8C"/><text x="1255" y="223" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">C</text>
+<g transform="translate(950,520)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="950" y="573" class="t">Devices</text>
+<text x="950" y="590" class="s">pull with sync token</text>
+<g transform="translate(1350,520)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="31"/><path d="M0,-18 V0 L13,9" fill="none"/></g></g>
+<text x="1350" y="573" class="t">Task scheduler</text>
+<text x="1350" y="590" class="s">fires when due</text>
+<path d="M950,400 L950,470" class="arr"/>
+<path d="M1350,400 L1350,470" class="arr"/>
+<text x="730.0" y="635" class="t">Calendar: commit the event and an outbox row together; everything else follows from the outbox</text></svg>

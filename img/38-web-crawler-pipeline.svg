@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1250" height="640" fill="#fff"/><rect x="8" y="8" width="1234" height="590" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(90,100)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="90" y="153" class="t">Operator</text>
+<text x="90" y="170" class="s">adds seed URLs</text>
+<g transform="translate(270,100)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="31"/><path d="M0,-18 V0 L13,9" fill="none"/></g></g>
+<text x="270" y="153" class="t">Scheduler</text>
+<text x="270" y="170" class="s">1. URL frontier by priority</text>
+<g transform="translate(470,100)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="470" y="153" class="t">Service host</text>
+<text x="470" y="170" class="s">2. worker takes next URL</text>
+<g transform="translate(700,100)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M4,-6 L-9,11 H8 L-4,26" fill="none"/></g></g>
+<text x="700" y="153" class="t">DNS resolver</text>
+<text x="700" y="170" class="s">3. cached IPs</text>
+<g transform="translate(470,300)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="470" y="353" class="t">HTML fetcher</text>
+<text x="470" y="370" class="s">4. download, per-host limit</text>
+<g transform="translate(250,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,28 C-48,28 -48,2 -27,2 C-28,-24 4,-34 15,-14 C34,-22 46,0 35,8 C48,14 42,28 29,28 Z"/></g></g>
+<text x="250" y="353" class="t">Web sites</text>
+<text x="250" y="370" class="s">robots.txt first</text>
+<g transform="translate(700,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="700" y="353" class="t">Extractor</text>
+<text x="700" y="370" class="s">5. links + document</text>
+<g transform="translate(920,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="920" y="353" class="t">Checksum stores</text>
+<text x="920" y="370" class="s">6. dedup; new URLs to frontier</text>
+<g transform="translate(1140,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="1140" y="353" class="t">Classify queue</text>
+<text x="1140" y="370" class="s">7. async spam check</text>
+<g transform="translate(1140,490)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-24,-20 L22,-10 M-24,-20 L22,14 M-24,2 L22,-10 M-24,2 L22,14 M-24,24 L22,-10 M-24,24 L22,14" stroke-width="1.6"/><circle cx="-24" cy="-20" r="8"/><circle cx="-24" cy="2" r="8"/><circle cx="-24" cy="24" r="8"/><circle cx="22" cy="-10" r="8"/><circle cx="22" cy="14" r="8"/></g></g>
+<text x="1140" y="543" class="t">Spam classifier</text>
+<text x="1140" y="560" class="s">index / exclude / defer</text>
+<g transform="translate(920,490)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-24" width="64" height="16" rx="4"/><path d="M-27,-8 H27 V26 H-27 Z M-8,4 H8"/></g></g>
+<text x="920" y="543" class="t">Blob store</text>
+<text x="920" y="560" class="s">8. accepted pages</text>
+<path d="M138,100 L222,100" class="arr"/>
+<path d="M318,100 L408,100" class="arr"/>
+<path d="M528,100 L646,100" class="arr"/>
+<circle cx="588" cy="100" r="12" fill="#2F5D8C"/><text x="588" y="105" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M470,180 L470,244" class="arr"/>
+<circle cx="470" cy="212" r="12" fill="#2F5D8C"/><text x="470" y="217" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M410,300 L306,300" class="arr"/>
+<path d="M528,300 L650,300" class="arr"/>
+<path d="M750,300 L866,300" class="arr"/>
+<path d="M972,300 L1096,300" class="arr"/>
+<path d="M1140,380 L1140,444" class="arr"/>
+<path d="M1086,490 L976,490" class="arr"/>
+<path d="M920,246 V32 H270 V58" class="arr" stroke-dasharray="5 4"/>
+<text x="625.0" y="625" class="t">Web crawler: frontier, polite fetch, dedup, then spam check off the fetch path</text></svg>

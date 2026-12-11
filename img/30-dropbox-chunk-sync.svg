@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 540" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1360" height="540" fill="#fff"/><rect x="8" y="8" width="1344" height="490" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(100,120)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-34" y="-28" width="68" height="46" rx="5"/><path d="M-18,8 V-2 M0,8 V-14 M18,8 V-8 M0,18 V30 M-16,30 H16"/></g></g>
+<text x="100" y="173" class="t">Laptop client</text>
+<text x="100" y="190" class="s">4 MB chunks, SHA-256</text>
+<g transform="translate(290,120)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-32 L28,-21 V0 C28,18 14,28 0,34 C-14,28 -28,18 -28,0 V-21 Z"/><path d="M-11,1 L-3,9 L12,-8" fill="none"/></g></g>
+<text x="290" y="173" class="t">API gateway</text>
+<text x="290" y="190" class="s">auth</text>
+<g transform="translate(460,120)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="460" y="173" class="t">Load balancer</text>
+<text x="460" y="190" class="s">picks an instance</text>
+<g transform="translate(680,120)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="680" y="173" class="t">Metadata service</text>
+<text x="680" y="190" class="s">files, versions, ACLs</text>
+<g transform="translate(680,370)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="680" y="423" class="t">Chunk service</text>
+<text x="680" y="440" class="s">stores new chunks</text>
+<g transform="translate(900,120)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="900" y="173" class="t">Metadata DB</text>
+<text x="900" y="190" class="s">file -&gt; chunk list</text>
+<g transform="translate(900,370)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-24" width="64" height="16" rx="4"/><path d="M-27,-8 H27 V26 H-27 Z M-8,4 H8"/></g></g>
+<text x="900" y="423" class="t">Blob storage</text>
+<text x="900" y="440" class="s">encrypted chunks</text>
+<g transform="translate(1090,120)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="1090" y="173" class="t">Pub/sub</text>
+<text x="1090" y="190" class="s">file-changed events</text>
+<g transform="translate(1260,120)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1260" y="173" class="t">Sync service</text>
+<text x="1260" y="190" class="s">pushes to devices</text>
+<g transform="translate(1260,370)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-34" y="-28" width="68" height="46" rx="5"/><path d="M-18,8 V-2 M0,8 V-14 M18,8 V-8 M0,18 V30 M-16,30 H16"/></g></g>
+<text x="1260" y="423" class="t">Phone client</text>
+<text x="1260" y="440" class="s">gets changed chunks</text>
+<path d="M150,120 L245,120" class="arr"/>
+<circle cx="198" cy="120" r="12" fill="#2F5D8C"/><text x="198" y="125" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">1</text>
+<path d="M335,120 L410,120" class="arr"/>
+<circle cx="372" cy="120" r="12" fill="#2F5D8C"/><text x="372" y="125" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">2</text>
+<path d="M510,140 L630,330" class="arr"/>
+<circle cx="570" cy="235" r="12" fill="#2F5D8C"/><text x="570" y="240" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M510,120 L625,120" class="arr"/>
+<circle cx="568" cy="120" r="12" fill="#2F5D8C"/><text x="568" y="125" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M732,370 L850,370" class="arr"/>
+<path d="M732,120 L855,120" class="arr"/>
+<path d="M945,120 L1040,120" class="arr"/>
+<circle cx="993" cy="120" r="12" fill="#2F5D8C"/><text x="993" y="125" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">3</text>
+<path d="M1140,120 L1208,120" class="arr"/>
+<circle cx="1174" cy="120" r="12" fill="#2F5D8C"/><text x="1174" y="125" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">4</text>
+<path d="M1260,200 L1260,318" class="arr"/>
+<circle cx="1260" cy="255" r="12" fill="#2F5D8C"/><text x="1260" y="260" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">5</text>
+<text x="680.0" y="525" class="t">Upload only the chunks the server lacks (A), commit the new version (B), then other devices fetch only what changed (4-5)</text></svg>

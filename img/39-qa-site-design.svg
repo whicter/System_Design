@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1300" height="640" fill="#fff"/><rect x="8" y="8" width="1284" height="590" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(90,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="90" y="353" class="t">User</text>
+<text x="90" y="370" class="s">1. asks or answers</text>
+<g transform="translate(250,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-32 L28,-21 V0 C28,18 14,28 0,34 C-14,28 -28,18 -28,0 V-21 Z"/><path d="M-11,1 L-3,9 L12,-8" fill="none"/></g></g>
+<text x="250" y="353" class="t">API gateway</text>
+<text x="250" y="370" class="s">auth, rate limit</text>
+<g transform="translate(410,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="410" y="353" class="t">Load balancer</text>
+<text x="410" y="370" class="s">spreads requests</text>
+<g transform="translate(590,300)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="590" y="353" class="t">Service hosts</text>
+<text x="590" y="370" class="s">2. web + app in one host</text>
+<g transform="translate(790,100)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M4,-6 L-9,11 H8 L-4,26" fill="none"/></g></g>
+<text x="790" y="153" class="t">Memcached</text>
+<text x="790" y="170" class="s">3. hot rows, multiget</text>
+<g transform="translate(1030,100)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="1030" y="153" class="t">MySQL partitions</text>
+<text x="1030" y="170" class="s">vertical shards, map in ZooKeeper</text>
+<g transform="translate(790,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="790" y="353" class="t">Kafka</text>
+<text x="790" y="370" class="s">4. views, notifications</text>
+<g transform="translate(1000,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="1000" y="353" class="t">Workers</text>
+<text x="1000" y="370" class="s">batch the counts</text>
+<g transform="translate(1200,300)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="1200" y="353" class="t">MyRocks</text>
+<text x="1200" y="370" class="s">counters, ML features</text>
+<g transform="translate(790,500)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-24,-20 L22,-10 M-24,-20 L22,14 M-24,2 L22,-10 M-24,2 L22,14 M-24,24 L22,-10 M-24,24 L22,14" stroke-width="1.6"/><circle cx="-24" cy="-20" r="8"/><circle cx="-24" cy="2" r="8"/><circle cx="-24" cy="24" r="8"/><circle cx="22" cy="-10" r="8"/><circle cx="22" cy="14" r="8"/></g></g>
+<text x="790" y="553" class="t">Duplicate check</text>
+<text x="790" y="570" class="s">5. embed + classifier</text>
+<g transform="translate(1030,500)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-30,-30 V30 H32" fill="none"/><path d="M-14,12 h0.1 M-4,2 h0.1 M-12,-6 h0.1 M18,-20 h0.1 M20,10 h0.1" stroke-width="9"/></g></g>
+<text x="1030" y="553" class="t">Vector index</text>
+<text x="1030" y="570" class="s">similar questions</text>
+<path d="M648,246 L748,124" class="arr"/>
+<circle cx="698" cy="185" r="12" fill="#2F5D8C"/><text x="698" y="190" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M650,300 L736,300" class="arr"/>
+<circle cx="693" cy="300" r="12" fill="#2F5D8C"/><text x="693" y="305" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M668,320 L752,470" class="arr"/>
+<circle cx="710" cy="395" r="12" fill="#2F5D8C"/><text x="710" y="400" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">C</text>
+<path d="M138,300 L198,300" class="arr"/>
+<path d="M298,300 L358,300" class="arr"/>
+<path d="M460,300 L530,300" class="arr"/>
+<path d="M842,100 L976,100" class="arr"/>
+<path d="M842,300 L950,300" class="arr"/>
+<path d="M1050,300 L1146,300" class="arr"/>
+<path d="M842,500 L974,500" class="arr"/>
+<text x="650.0" y="625" class="t">Q&amp;A site: content in sharded MySQL, slow work on Kafka, duplicate check off the post path</text></svg>

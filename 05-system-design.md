@@ -19,6 +19,7 @@
     - [习惯 3：每个回答以“取舍 + 风险 + 下一步检查”收尾](#h4)
   - [1.7 需求发现清单（0–5′ 用；7 项，问完写一张“需求与假设”便签）](#s1-7)
   - [1.8 被追问、被反驳、被改需求：五个固定套路](#s1-8)
+  - [1.9 自评打分表、按模式的标准追问、画完图自查](#s1-9)
 - [2. 核心积木速查](#s2)
   - [2.1 Partitioning / Sharding](#s2-1)
   - [2.2 Replication & Consistency](#s2-2)
@@ -38,6 +39,12 @@
   - [2.16 迁移：分批（wave）、切换标准、回滚触发](#s2-16)
   - [2.17 从真实大事故学到的设计教训（Staff 加分素材）](#s2-17)
   - [2.18 Kafka 机制层追问 10 题（消息队列八股的 Staff 答法）](#s2-18)
+  - [2.19 DNS 与负载均衡（GSLB、L4/L7、分层部署）](#s2-19)
+  - [2.20 客户端负载均衡（client-side load balancing）：P2C + aperture](#s2-20)
+  - [2.21 CDN：选边缘、回源、新鲜度](#s2-21)
+  - [2.22 Blob / 对象存储：分块、元数据、垃圾回收](#s2-22)
+  - [2.23 通信方式与故障模型（RPC、推送协议、fail-stop → Byzantine）](#s2-23)
+  - [2.24 AI 组件当积木（AI building blocks）](#s2-24)
 - [3. 题库](#s3)
   - [3.1 ★ Distributed Rate Limiter](#s3-1)
   - [3.2 ★ Notification System（push / email / SMS / in-app）](#s3-2)
@@ -54,6 +61,7 @@
     - [方案 B：号段模式 + 双缓冲（Leaf-segment, double buffer）——批量向数据库要号](#h7)
     - [怎么选](#h8)
     - [对外单号：别让竞争对手数出你的订单量](#h9)
+    - [因果顺序：Lamport 时钟、向量时钟、TrueTime](#s3-11-causality)
     - [追问 & 英文回答](#h10)
     - [原帖纠错（照原帖说会被问倒的地方）](#h11)
   - [3.12 ★ Top-K / Trending（实时热门榜：最近一小时最热的 K 个）](#s3-12)
@@ -76,9 +84,9 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 | 做 | 不做 |
 |---|---|
 | 精读 §1.1、§1.2、§1.4、§1.6–1.8（≈ 50 分钟，一次） | 不从头读 §2——只在 mock 中卡住时查对应积木（building block） |
-| 只练 **6 + 2 题**：Rate limiter · Notification · Payment & Ledger · Workflow / Job scheduler · News feed · “你做过的系统”（KYC）＋ AI：RAG with permissions · 你的合规（compliance） agent | 不刷 29 题；其余题在 Phase 3 按目标公司真题再补 |
+| 只练 **6 + 2 题**：Rate limiter · Notification · Payment & Ledger · Workflow / Job scheduler · News feed · “你做过的系统”（KYC）＋ AI：RAG with permissions · 你的合规（compliance） agent | 不刷 42 题；其余题在 Phase 3 按目标公司真题再补 |
 | 每题一个循环：**45′ 口述 mock → 15′ 对照 §1.4 清单复盘（retro） → 在 08 勾选** | 不整本读 DDIA / Alex Xu；mock 暴露缺口后只读对应章节 |
-| Mock 找 Claude：直接说 *“mock SD：<题名>，Staff 级，按 05 §1 评分”* | 不再看新课程——Educative SA 课和 Grokking *Modern System Design Interview*（按缺口挑读约 22 节）2026-10-26 已消化，要点并入 §1.6–1.8、§2.2/2.5/2.10/2.13–2.17、§3.3/3.5/3.8/3.9；面试前只看 [05a 速记卡](05a-sa-course-cheatsheet.md) |
+| Mock 找 Claude：直接说 *“mock SD：<题名>，Staff 级，按 05 §1 评分”* | 不再看新课程——Educative SA 课（2026-10-26）和 Grokking *Modern System Design Interview*（2026-10-26 先挑读约 22 节，2026-12-10/11 读完全部 219 节）已消化，要点并入 §1、§2（含新积木 §2.19–2.24）、§3（含新题 30–44）；面试前只看 [05a 速记卡](05a-sa-course-cheatsheet.md) |
 
 **每题必须做到的 5 件事**（复盘时逐条打勾）：先写需求（requirements）与假设（assumption）便签（§1.7）→ 先画信任边界（trust boundary）和故障域（failure domain）（§1.6）→ 说出“难点”，深挖（deep dive） 2 处 → 讲一个部分失败（partial failure）场景和恢复 → 用“取舍（trade-off） + 风险 + 检查”收尾。
 
@@ -89,7 +97,7 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 0. [时间紧时的最短路径](#s0)
 1. [Staff 级 SD 考什么 & 时间分配框架](#s1)
 2. [核心积木速查](#s2)
-3. [题库（29 题，8 题完整拆解）](#s3)
+3. [题库（42 题，8 题完整拆解）](#s3)
 4. [把我做过的系统当设计题来讲](#s4)
 5. [资源](#s5)
 6. [中英术语表](#s6)
@@ -115,6 +123,16 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 
 你的优势正好在 Staff 那一列的后四行（失败模式、演进、发布、跨团队契约）。弱项通常在**经典 C 端高并发（high concurrency）题**（feed、chat、cache）的量化与存储细节——这是本章题库要补的。
 
+**同一道题，各级别要“主动”说出什么**（课程原例：通知服务，Grokking Modern SD「Guide to prepare for a System Design interview in 2027」）：
+- **Mid**：端到端（end-to-end）跑通（API → DB → 队列 → worker → provider），能说清为什么要队列；20 分钟内出 baseline。
+- **Senior**：不等提示，自己提出 provider 限流（rate limiting）、“DB 写成功但入队失败”的缝隙、重复发送。
+- **Staff**：依赖（dependency）、迁移（migration）、团队 ownership、SLA：**别的团队也通过它发消息**怎么隔离、**密码重置不能排在营销邮件后面**、**不停机换 provider**。
+- **Principal**：多 region、DR、成本与风险：region 挂了怎么办、**每百万条消息的成本**。
+- **面试官视角的拒绝理由**：mid 级最常见的是“设计从头到尾没跑通”（记录成“时间管理”）；**senior 级最常见的是“等着面试官告诉你往哪深挖”**——所以 Staff 一定要自己点名深挖点（§1.2 的 22–38′）。
+- **AI 题的动词升级**：L4 “放对位置”（检索在生成之前、知道推理贵且慢）→ L5 “推理取舍”（检索 vs 更大上下文 vs 更强模型，给理由）→ L6+ “架构并顶住反驳”（评估指标、降级路径、花费上限、分阶段上线、跨团队可靠性流程）（Grokking Modern SD「How Roles and Tools Reshaped the System Design Interview」）。
+- **按服务寿命分配设计投入**（Twilio 前 VP 的经验）：长期稳定的核心路径（短信、邮件投递）重投入扩展性和服务边界；预期会重写几次的部分（UI）少投入（Grokking Modern SD「6 Tips from a System Design Expert: How Twilio Builds for Scale」）。
+- *"Beyond making it work, I'd want to cover who else sends through this service, how we keep password resets from queueing behind marketing email, and how we'd switch providers without downtime."*
+
 ### 1.2 45 分钟框架（Meta/Google 常见） <a id="s1-2"></a> [↑ 目录](#toc)
 
 | 时间 | 阶段 | 做什么 | 开口句（English） |
@@ -126,6 +144,14 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 | 22–38′ | **深挖 2 处** | 选风险最大的 2 个点：热点、一致性（consistency）、失败恢复、扩展 | *"I'd like to go deep on two things: how we stay correct under duplicate delivery, and how we handle the hot-key case. Does that match what you want to see?"* |
 | 38–43′ | **失败、运维、演进** | 部分失败表、监控（monitoring）指标（metrics）、发布与回滚（rollback）、v2 演进 | *"Let me walk through what breaks first as we grow 10x, and how we'd know."* |
 | 43–45′ | **总结** | 复述关键决策和代价 | *"To summarize the key tradeoffs: we chose A over B because..., accepting the cost of..."* |
+
+**执行细节**（Grokking Modern SD「Guide to prepare…2027」「Introduction to Modern System Design」「System Design Interview PDF」；小红书「System Design临时抱佛脚攻略」）：
+- 45 分钟轮实际设计时间只有 **35–40 分钟**；最后留 **5–10 分钟**给取舍讨论和面试官追问。
+- **两轮迭代**：第一轮约 80% 时间做出能跑通的 baseline，第二轮找瓶颈、改进。*"I'll spend most of the time on a solid baseline, then do a second pass to find bottlenecks and refine."*
+- baseline 要**走一个真实请求**：数据存在哪、调用方什么时候拿到响应、响应之后还发生什么。没说“存在哪”就说“accepted”是课程点名的常见缺口。
+- API：实体用名词（User、Notification、DeliveryAttempt），2–3 个端点，默认 REST，流式场景再换；**用户身份从 auth token 取，不放在请求体字段里**。
+- **落后时砍什么**：先砍估算和 nice-to-have；**一个完整的简单设计胜过一个做了一半的复杂设计**。
+- **技术名词用通用名**（message queue、KV store），除非你能顶住对这个产品的追问——说出 Kafka 就会被问 Kafka（§2.18）。
 
 ### 1.3 60 分钟框架（Amazon/Stripe/部分 Staff loop） <a id="s1-3"></a> [↑ 目录](#toc)
 
@@ -155,6 +181,16 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 - 被问“如果 X 挂了”时只回答“加 replica”。
 - 被问“如果 X 变慢”时一口气报出 retry + 队列 + DLQ + 熔断（circuit breaker），却不说牺牲什么、新组件带来什么新故障模式（failure mode）。答法见 [§1.8 套路 5](#s1-8)。
 - 不给结论：“都可以，看情况”。Staff 要说 *"Given these requirements, I'd pick X."*
+
+**课程补充的扣分项 → 替代做法**（Grokking Modern SD「System Design Interview Trap: Why Engineers Fail and Succeed」「Guide to prepare…2027」）：
+- 被问“负载翻倍了”就答“加机器 / 分库”，而瓶颈其实在计算或依赖。→ 当成一次线上事故来诊断：*"Did user count go up, or per-user traffic? Are DB latencies rising? Is the cache hit ratio dropping?"*
+- 画了 “NoSQL” 框却说不出主键和访问模式。→ 每个核心 API 能写出**具体的请求、响应和主键 / 排序键**，以及分页、版本、幂等键（idempotency key）。写不出来，图就是猜的。
+- 组件当黑盒：加了组件不说**它带来什么新风险、在压力下怎么监控**。例：流量突增、缓存命中率（hit ratio）下降 → 压力沿 cache → DB → 队列传导；激进重试（retry）和配错的健康检查（health check）会放大它，**健康检查甚至能把一个刚恢复的服务重新打挂**。
+- “It scales” / “行业标准”当理由。→ 每个主要选择说三件事：解决什么、让什么变难、什么变化会让你换掉它。*"This cache improves read latency, but it adds a stampede risk when hot keys expire; I'd mitigate with request coalescing and jittered TTLs."*
+- 被挑战时死守第一版（沉没成本（sunk cost））。→ 明说哪条假设被推翻，必要时擦掉一个组件（套路见 §1.8 套路 4）。
+- 把架构当“标准答案”背。→ 把每个组件当假设：它满足的是哪个当前约束、在什么条件下要重设计（breaking point）。
+- 说自己的设计“完美”。→ 主动点出弱点：*"This won't survive 10x, which we don't expect this year; I'd add monitoring on it and plan the upgrade."*
+- 15 分钟列功能，最后没跑通端到端。→ 功能只留 3 条。
 
 ### 1.6 三个让推理“看得见”的习惯（边界 → 决策式审查 → 收尾） <a id="s1-6"></a> [↑ 目录](#toc)
 
@@ -349,6 +385,49 @@ Out of scope: recommendations, search ranking, seller tools
 - **死信队列（DLQ, dead-letter queue）**：重试到上限仍失败的消息放进去，等人工或单独流程处理。
 </small>
 
+### 1.9 自评打分表、按模式的标准追问、画完图自查 <a id="s1-9"></a> [↑ 目录](#toc)
+
+**自评打分表（rubric）**：每项 0 = 缺失或错误，1 = 被面试官提示后才补上，2 = 自己主动做到。目标：在 ≥ 2 次**没见过的题**的 mock 上每项都是 2；**一项严重缺口仍然会挂**（Grokking Modern SD「Guide to prepare…2027」）。
+
+| 维度 | 2 分的样子 | 0–1 分的样子 |
+|---|---|---|
+| 需求 | 3 条清楚的功能 + 约束 | 一长串没排序的功能 |
+| 能跑通的设计 | 每个核心操作端到端走通 | 少一个核心操作 |
+| 数据与 API | 实体、访问模式、端点都有 | 只有表，不知道怎么查 |
+| 规模 | 找到真实瓶颈并解决 | “加机器” |
+| 失败 | 具体故障场景、诚实的保证 | “我们会重试” |
+| 安全 / 运维 / 成本 | 访问控制、指标、一个成本决定 | 只在被问时才提 |
+| 取舍 | 比较替代方案，题目变了设计跟着变 | 死守第一版 |
+| 沟通与时间 | 按时完成、有深度、有总结 | 没讲完 |
+
+**按模式练：每个模式有固定的追问（twist）**（Grokking Modern SD「Guide to prepare…2027」；小红书「System Design临时抱佛脚攻略」）。时间少时优先端到端练 URL Shortener、News Feed、Chat、Ticket Booking：先画主路径，再答追问。
+
+| 模式 | 代表题 | 一定会被问的追问 |
+|---|---|---|
+| 读扩展（scaling reads） | URL Shortener、Typeahead | 短码碰撞？少数 key 吃掉大部分流量（热链接）？ |
+| 写扩展（scaling writes） | Metrics、分片计数器 | 某个客户突然发 10 倍？ |
+| 扇出（fan-out） | News Feed、Twitter | 一个账号有几百万粉丝？分页怎么做？ |
+| 实时更新 | Chat、Google Docs、Uber | 同一用户 3 台设备？断线重连怎么补消息、怎么去重？ |
+| 争用与正确性 | Payment、Ticket Booking、Calendar | 两个人同时抢最后一张票 / 最后一个时段？ |
+| 异步长任务 | YouTube 转码、Web Crawler、Notification | worker 做到一半挂了？**消费者处理成功但 ack 前崩溃？** |
+| 限流 | Rate Limiter | 很多 API 服务器怎么共享同一个额度？ |
+| 地理位置搜索 | Yelp、Uber | 球场散场，几千人同时叫车？ |
+| AI / LLM | 客服机器人、代码助手 | 模型 provider 挂了？源文档权限被撤销？ |
+
+**画完图自查 5 问**（小红书「System Design临时抱佛脚攻略」）——五个都能答，这道题才算练过：
+1. 每个关键箭头是**请求、响应还是事件**？
+2. 每个异步任务都有**具名的消费者**吗？
+3. 缓存在**哪一步失效**？
+4. 每个估算出来的数**推动了哪个架构决定**？
+5. 能沿着图走一遍**成功请求**，再走一遍**超时 / 重试**吗？
+
+**卡住时可以说的句子**（Grokking Modern SD「Guide to prepare…2027」；确认范围、说出假设、改需求的句子见 §1.2、§1.7、§1.8）：
+- *"I haven't used that database, but here's what the design needs from it."*
+- *"Let me look at what could go wrong, starting with the provider timing out."*
+
+**题目带 AI 功能时**（Grokking Modern SD「How AI Reshaped System Design and Interviews」；积木见 [§2.24](#s2-24)，详细见 [06](https://github.com/whicter/AI-Learning-Notes/blob/main/ai_system_design/06-ai-system-design.md)）：先分清**确定性的部分**（权限、定价规则、最终副作用（side effect））和**模型生成的部分**；首字延迟（time-to-first-token）和完整响应分开做预算、流式输出；检索证据不足或推理超预算时降级为“返回带引用的搜索结果”。
+- *"Access control, pricing and side effects stay deterministic; the model only drafts text from retrieved, permission-filtered context. If evidence is weak or inference blows the budget, we fall back to cited search results."*
+
 ---
 
 ## 2. 核心积木速查 <a id="s2"></a> [↑ 目录](#toc)
@@ -359,6 +438,34 @@ Out of scope: recommendations, search ranking, seller tools
 
 - **要点**：选分区键（partition key） = 选“哪些操作需要在同一分片（sharding）内完成”。Hash 分区均匀但范围查询（range query）差；Range 分区利于范围扫描但有热点（hot spot）；一致性哈希（consistent hashing）减少扩容（scale-out）迁移（migration）量。热点 key 用加盐/拆分/本地缓存（in-process cache）。二级索引（secondary index）：local（scatter-gather 读）vs global（写放大、异步）。
 - **追问**：重新分片（sharding）怎么不停机？跨分片事务（transaction）怎么办？热点用户怎么办？
+- **课程补充：分片方式与重平衡（rebalancing）**（Grokking Modern SD「Data Partitioning」「Ensure Scalability and Replication」）
+  - **垂直分片（vertical sharding）**：按表或列拆到不同机器，例如员工资料表和员工照片（大 blob）分开放，两边都保留主键 EmployeeID；通常是手工、静态的。按行拆才是水平分片（horizontal sharding）。
+  - **相关表用同一个分区键**：Customer 和 Orders 都按 Customer_Id 分片，一个客户和他的订单落在同一分片，join 不跨机器。
+  - **分片数估算**：单节点放 50 GB、总数据 10 TB → 10 TB / 50 GB = 200 个分片，再按增长和副本留余量。
+  - **永远不要用 hash(key) mod N 决定节点**：N 一变，几乎所有 key 都换位置（1235 mod 5 = 0，加一台后 1235 mod 6 = 5）。三种可用的重平衡方式：
+
+    | 方式 | 怎么做 | 代价 | 谁在用 |
+    |---|---|---|---|
+    | 固定分区数 | 一开始就建很多分区（如 1,000 个），每个节点分到若干个；新节点整块“偷”走一些分区 | 分区数要一开始定对：太少则每个分区太大、迁移贵；太多则管理开销大 | Elasticsearch、Riak |
+    | 动态分区 | 分区超过大小阈值就分裂，太小就合并，分区数随数据量变化 | 在线读写期间分裂、迁移很复杂（延迟和一致性） | HBase、MongoDB |
+    | 按节点数成比例 | 每个节点固定个数的分区；新节点把现有分区拆开，拿走一部分 | 拆分点随机，可能不均 | Cassandra（vnodes） |
+
+  - **虚拟节点（virtual node）的两个好处**：一台机器挂了，它的负载分散给很多台，而不是全压给环上顺时针的邻居；机器配置不同时，大机器分到更多虚拟节点（容量 2 倍 → 虚拟节点 2 倍）。
+  - **请求路由（request routing）三种**：任意节点接请求、不是自己的就转发 · 独立的 routing tier · 客户端持有分区表直接打到 owner（少一跳）。分区表放在 ZooKeeper 这类协调服务里，变更时通知 routing tier（HBase、SolrCloud 这样做）。**课程说 Kafka 也用 ZooKeeper 管分区，已过时**：Kafka 4.0 起改用 KRaft（见 [§2.18](#s2-18)）。
+  - **跨分片查询先在数据所在地过滤（push the filter down）**：课程例子（50 Mbps 链路、每次传输固定 0.1 s 延迟、每行 25 字节）——把 10 万行的表搬到另一端 0.5 s，把两张共 101 万行的表反方向搬 4.24 s，先在源端过滤到 10 行再传 ≈ 0.1 s（Grokking Modern SD「Trade-Offs in Databases」）。
+  - *"I never place keys with hash mod N — adding one node would move almost every key. I'd use a fixed number of partitions or consistent hashing with virtual nodes, so a new node takes over whole partitions and only that slice moves."*
+  - *"A local secondary index keeps writes on one shard, but every read is scatter-gather and waits for the slowest shard; a global index partitioned by term is the reverse."*
+- **先选库型，再选分区键**（Grokking Modern SD「Types of Databases」）：关系库（要 ACID 和 join：支付、预订）· KV 存储（按主键查：session、购物车）· 文档库（字段各不相同的商品目录、CMS）· 图数据库（graph database；好友的好友、推荐、反欺诈）· **列式存储（columnar；Redshift、BigQuery，分析时只读需要的列）不等于宽列存储（wide-column；Cassandra、HBase，高吞吐写入的 OLTP）**。NewSQL（Spanner）= 水平扩展 + ACID + SQL。
+  - *"Wide-column stores like Cassandra are for write-heavy OLTP; columnar stores like BigQuery are for analytics — they get mixed up a lot."*
+- **先写查询，再选库**（小红书「System Design临时抱佛脚攻略」）：把 3–4 个核心查询写出来，每个查询决定一个存储选择：
+  - 短码 → 原 URL：KV，或关系库唯一索引；短码就是查找键，碰撞在生成时处理。
+  - 用户最近 20 笔订单：复合索引（composite index）`(user_id, created_at, id)`，**同一个索引同时支撑过滤、排序和 cursor 分页**。
+  - 抢最后一件库存：关系库事务（transaction） + 条件更新 `WHERE stock > 0`，看影响行数（affected rows）判断抢没抢到。
+  - 某会话的最新消息：按 `conversation_id` 分区、会话内序号排序；追问是**超大群会不会成热点**。
+- **cursor 分页要稳定排序**：`GET /orders?cursor=…&limit=20` 返回 `next_cursor`；排序键用 `(created_at, id)`，`id` 打破同一时间戳的并列，否则翻页会漏或重。cursor 编码上一页最后一行的 `(created_at, id)`，下一页查 `WHERE (created_at, id) < (:c, :i) ORDER BY created_at DESC, id DESC LIMIT 20`。
+- **选库前的 7 个数据问题**（Grokking Modern SD「Guide to prepare…2027」）：现在多少数据、增长多快、谁来读（人还是服务）、读多还是写多、强一致还是能容忍延迟、持久性要求、隐私 / 监管规则。
+- **演进顺序**（Grokking Modern SD「The All-in-One System Design Master Template」）：单机 + 单库 → 多应用实例 + LB + 读副本（read replica） → 分片 + shard manager（记录分片位置、路由查询） → API gateway、限流、异步 worker 与任务队列 → 缓存、CDN、pub/sub。**复制解决读，分片解决写和数据量**，每一步都由上一步撞到的瓶颈触发。*"Replication fixes reads; sharding fixes writes and data size — I add each only when the previous stage hits its limit."*
+- **热分区（hot partition）的缓解**（Grokking Modern SD「Scalable Systems 101」）：重新分区把热分区拆冷、读多场景上 CQRS 读模型（§2.2）、跨服务改用 outbox / 异步消息代替同步多服务调用。
 
 ### 2.2 Replication & Consistency <a id="s2-2"></a> [↑ 目录](#toc)
 
@@ -368,17 +475,77 @@ Out of scope: recommendations, search ranking, seller tools
 
 - **读副本（read replica） = 读容量，不是正确性（correctness），也不是 failover 方案**（课程补充）。要**显式写出路由规则**：需要新鲜度（freshness）的读（下单确认页、下单后立即查库存）→ 主库（primary），或用该库有书面新鲜度契约的一致性（consistency）特性；能容忍旧数据的读（目录、历史订单）→ 副本；写后把该 session **钉在主库一段时间**是折中，不是“副本一定追上了”。诊断信号：**只有走副本的页面**报“刚下的单不见了” → 复制延迟（replication lag） / 路由；走主库的页面也没有 → 别的问题。
 - **CQRS 是读模型的极端版**：只有当读侧需要**不同的规模或不同的数据形状**（不同索引、文档结构）时才值得。代价是 projector 代码、**projector 也要幂等（idempotent）**（会重放（replay））、投影延迟（projection lag）指标（metrics）+告警（alerting）、可从变更日志重建读模型、对账（reconciliation）。读侧没有写模型给不了的需求（requirements） → 副本 + 缓存（cache）就是更好的答案。*"CQRS earns its cost only when reads need a different scale or shape than the write model can serve."* 下单永远对**写模型**做最终校验，不信展示出来的价格/库存。
+- **一致性模型谱系，从弱到强**（Grokking Modern SD「Spectrum of Consistency Models」）——面试按**业务例子**说，不背定义：
+
+| 模型 | 保证什么 | 业务例子 |
+|---|---|---|
+| 最终一致（eventual consistency） | 停止写入后各副本最终收敛；之前可能读到旧值 | 点赞数；DNS 记录更新 |
+| 因果一致（causal consistency） | 有因果关系的操作所有人按同一顺序看到；无关的操作顺序可以不同 | 回复永远显示在原评论之后 |
+| 顺序一致（sequential consistency） | 保留每个客户端自己的操作顺序，但不保证实时可见 | 同一个好友的帖子按发布顺序出现 |
+| 线性一致（linearizability） | 写入一被确认，之后任何客户端都读到它 | 改密码后旧密码立刻失效；余额 |
+
+  越强越要协调（共识（consensus）、同步复制（replication）、quorum），延迟越高、可用性越低。*"Comments need causal consistency so a reply never shows before its parent; a like count can be eventually consistent; a password change needs a linearizable read."*
+- **ACID 的 C ≠ CAP 的 C**：ACID 的一致性 = 数据库约束成立（唯一值、外键）；CAP 的一致性 = 所有副本对外呈现同一个值。*"Don't confuse ACID consistency, constraints holding, with CAP consistency, all replicas agreeing."*
+- **PACELC**：网络分区（Partition）时在可用性（A）和一致性（C）之间选；**否则（Else）平时也要在延迟（L）和一致性（C）之间选**。PA/EL：Dynamo、Cassandra；PC/EC：Spanner、HBase；MongoDB 常被归为 PA/EC（一致性可配）。CAP 只讲分区时，PACELC 提醒你健康时也在付延迟换一致性（Grokking Modern SD「Key Concepts to Prepare for the System Design Interview」）。*"CAP only covers partitions; PACELC reminds us that even when healthy we trade latency for consistency — Cassandra picks latency, Spanner picks consistency."*
+- **leader-follower 遇到网络分区：两种答法都要能说**（Grokking Modern SD「System Design Interview Trap」）：一致性优先 = 拿不到 quorum 就**拒绝写入**（fail fast，守住不变量）；可用性优先 = **本地先接受写入，事后靠冲突解决（conflict resolution）或单写者保证来合并**。然后按产品选一个。*"Under a partition I either reject writes without quorum to protect the invariant, or accept them locally and reconcile later; for payments I'd reject, for a shopping cart I'd accept and merge."*
+- **同步 vs 异步复制的落点**（Grokking Modern SD「Fault Tolerance」）：主库同步复制到**一个**热备，failover 不丢已确认的写；其余副本异步复制供读。*"Hot standby with synchronous replication to one replica, so failover loses no acknowledged writes; async replicas serve reads."*
+- **复制日志的三种实现**（Grokking Modern SD「Data Replication」）：
+  - **statement-based**（旧版 MySQL）：主库记下 SQL 语句，从库重新执行。`NOW()`、`RAND()` 这类非确定函数会让主从数据不一样。
+  - **WAL shipping**（PostgreSQL、Oracle）：传底层字节级变更，能处理非确定性也用于崩溃恢复，但和存储引擎的内部格式绑死，主从不能跨版本 → 集群升级难。
+  - **logical / row-based**（MySQL row 格式 binlog、PostgreSQL logical replication）：传行级变更，跨引擎版本兼容，也是 CDC 的数据来源（[§2.6](#s2-6)）。
+  - *"I'd replicate with row-based logical logs: unlike statement replay it's deterministic, and unlike WAL shipping replicas can run a different engine version, so upgrades can roll."*
+- **多主（multi-leader）冲突的三种处理**：避免冲突（同一条记录的写都路由到同一个主；用户换地区或那个主挂了就失效）· LWW（last-write-wins，按时间戳留最后一个；时钟偏差会**静默丢写**）· 自定义合并（写时或读时合并，或者交给用户选）。复制拓扑：环形、星形里一个节点挂了就会断掉传播；全互联（all-to-all）最稳。多主的典型场景是离线客户端：日历 App 每台设备都是一个“主”，联网后再同步。
+- **无主（leaderless）quorum 怎么调**（Grokking Modern SD「Versioning Data and Achieving Configurability」）：N = 3 时——
+
+  | R | W | 效果 |
+  |---|---|---|
+  | 2 | 2 | 默认，读写平衡 |
+  | 1 | 3 | 读快写慢（写要等全部副本），读多写少用 |
+  | 3 | 1 | 写快读慢（读要问全部副本），写多读少用 |
+  | 2 | 1 | 不行：R + W = 3，不大于 N，读可能碰不到最新写 |
+
+  读延迟 = R 个副本里最慢的那个；R 越大越一致，也越慢、越容易因为副本不够而失败。
+  - *"With N equal to three I default to R two, W two; for a read-heavy store, R one and W three — as long as R plus W is greater than N, every read overlaps the latest write."*
 
 ### 2.3 Caching <a id="s2-3"></a> [↑ 目录](#toc)
 
 - **要点**：cache-aside / read-through / write-through / write-behind；TTL + 主动失效；防击穿（singleflight / 互斥重建）、防雪崩（TTL 抖动（jitter））、防穿透（空值缓存 / Bloom filter）。多 pod 下**本地缓存 = 不一致来源**。
 - **追问**：缓存和 DB 怎么保持一致？热 key（hot key）？
+- **先画读路径，再画写路径**（小红书「System Design临时抱佛脚攻略」）：
+  - 读：Client → API → Redis 命中返回；未命中 → 读 DB → 回填缓存并设 TTL。
+  - 写：**先更新 DB，提交后再删缓存**（删而不是改，避免两个并发写把旧值写回缓存）。
+  - 准备三个追问：① **失效**：什么时候删、**删失败怎么办**（重试删除；或用 outbox / CDC 驱动删除，见 §2.6；TTL 兜底让旧值最多活一个 TTL）；② **热 key**（见 §2.1、#11）；③ **击穿**（singleflight，见上面要点）。
+- *"Read path: cache, then DB on a miss with a TTL backfill. Write path: commit to the DB, then delete the key; if the delete fails, the CDC-driven invalidator retries it, and the TTL bounds how long a stale value can live."*
+- **写策略三种怎么选**（Grokking Modern SD「Background of Distributed Cache」）：write-through（缓存和 DB 一起写，都成功才返回：一致，但写慢；适合写完马上读回）· write-back（只写缓存，异步落库：写最快，但缓存节点挂了就丢已确认的写——只给能容忍丢失的数据用，如计数、指标；Grokking Modern SD「System Design Interview Trap」）· **write-around**（直接写 DB、不碰缓存，下次读未命中再加载：适合写多、刚写的数据短期不会被读，避免一次性数据把缓存挤满）。
+  - *"Write-through when the data is read right after it's written, write-back when write latency matters and a little loss is acceptable, write-around for write-heavy data that's rarely re-read."*
+- **过期两种**：主动过期（后台进程定期扫描、删掉过期项）vs 被动过期（只在访问时检查 TTL，过期就删掉并当作未命中）。Redis 两种都用。
+- **单机内部**：哈希表（hash table）+ 双向链表（doubly linked list）= O(1) 的 LRU（命中就把节点移到表头，满了从表尾淘汰）。高并发下给整个结构加一把锁会成为瓶颈，三种解法：只锁一部分（segmented locks）· 先记下要做的调整、稍后批量提交（命中率高时大部分请求根本不需要改链表）· 无锁实现（Grokking Modern SD「Evaluation of a Distributed Cache's Design」）。
+  - *"Under heavy concurrency a single lock around the LRU list kills throughput, so I'd use segmented locks or record hits and apply the list updates in batches — with a high hit ratio most requests don't need to restructure the list."*
+- **命中率决定延迟**：有效访问时间（effective access time）= 命中率 × 命中耗时 + 未命中率 × 未命中耗时。课程例：命中 5 ms、未命中 30 ms（含查 DB 和回填）；未命中率 10% → 0.9 × 5 + 0.1 × 30 = **7.5 ms**，未命中率 5% → 0.95 × 5 + 0.05 × 30 = **6.25 ms**。淘汰算法要拿真实访问日志回放来比，不要凭感觉选。
+  - *"With 5 ms hits and 30 ms misses, cutting the miss rate from 10% to 5% takes effective access time from 7.5 to 6.25 ms, so I'd pick the eviction policy by replaying real traffic."*
+- **缓存和 KV 存储接口一样（get / put），区别在于是不是事实来源（source of truth）**：缓存可以丢、可以从 DB 预热回来、会按 LRU/TTL 淘汰；KV 存储必须持久化、靠复制保证不丢、不会自己淘汰（Grokking Modern SD「High-Level Design of a Distributed Cache」）。
+- **部署两种**：独立缓存集群（dedicated；硬件和扩缩容和应用分开，可以做成多个团队共用的 cache-as-a-service，这时要用 key 前缀做命名空间防冲突）vs 和应用同机（co-located；省钱、随应用自动扩，但争 CPU 和内存，应用机挂了缓存一起没）。
+- **缓存节点挂了 / 回来了**：客户端把发往它的请求当作未命中处理、直接回源，所以**缓存挂掉会把压力全部转到 DB 上**（高峰期可能连锁打挂 DB），缓存也要有副本；节点恢复后**追平数据之前不接流量**，否则会返回旧值。
+  - *"A cache outage turns into a database outage, so the cache needs replicas too — and a node that rejoins stays out of rotation until it has caught up."*
 
 ### 2.4 Queues / Streams <a id="s2-4"></a> [↑ 目录](#toc)
 
 - **要点**：队列用于工作分发；日志流（log stream）支持重放（replay）、多个消费组与分区内顺序。分区键（partition key）、背压（backpressure）和消费幂等（idempotent consumption）需要明确语义。
 - **追问**：一个消费组积压时，哪些资源仍会影响其他工作？排序覆盖哪个topic、分区和实际写者？
 - **Kafka 机制层**（ISR、高水位（high watermark）、重平衡（rebalance）、exactly-once 的边界、不丢数据三段配置）见 [§2.18](#s2-18)。
+- **队列 vs 发布订阅（pub-sub）**：队列里一条消息只给一个消费者（分发任务）；pub-sub 里一条消息给 topic 的每个订阅者（扇出）（Grokking Modern SD「Introduction to Pub-Sub」）。*"A queue hands each message to one worker; pub-sub hands each message to every subscriber."*
+- **消息什么时候删：两种模型**（Grokking Modern SD「Evaluation of a Distributed Messaging Queue's Design」）：
+  - **visibility timeout（SQS 式）**：消费者取走消息后，消息对别人隐藏一段时间；处理完由消费者显式调用 delete；超时还没删就重新可见、交给别的 worker。结果是至少一次（at-least-once）投递，**消费者必须幂等**。超时要设得比处理耗时的 p99 长；超时到了还在处理，就会被别的 worker 重复处理（SQS 允许处理中途延长可见时间）。
+  - **offset 跟踪（Kafka 式）**：消息读完不删，每个消费者自己记读到哪，后台按保留期统一清理 → 多个消费组可以各自重放。
+- **进死信队列（DLQ）的四种情况**：重试超过上限 · 目标队列已经被删 · 队列长度超限 · 消息自己的 TTL 过期。
+- **顺序**（Grokking Modern SD「Considerations of a Distributed Messaging Queue's Design」）：尽力而为（best-effort，按到达顺序存：生产者发 A、B、C、D，B 因网络慢晚到，就存成 A、C、D、B）vs 严格顺序（按生产顺序）。课程比较了三种给消息编号的办法：服务端按到达顺序编号（突发时成瓶颈，而且早发晚到的消息拿到更大的号）· 客户端时间戳（不同客户端时钟有偏差）· 同步时钟时间戳 + 进程 ID，再在一个时间窗口内在线排序（课程选这个）。
+  - **课程的选择要改**：真实系统（Kafka、SQS FIFO、Pub/Sub ordering key）不做全局时钟排序，只保证**同一个 key / 分区 / message group 内有序**——生产者用同一个 key 把需要有序的消息送进同一分区，broker 追加的顺序就是投递顺序。全局严格顺序等于全局只有一个写入点，吞吐上不去。
+  - *"I wouldn't promise a global order; I'd guarantee order per key by routing that key to one partition, where the broker's append order is the delivery order."*
+- **并发不靠锁**：每个队列一个线程串行处理入队和出队（serialization），没有锁竞争；或者拆成多个队列，各有专属的生产者和消费者。
+- 完整的“设计一个消息队列 / pub-sub”答法见 §3.9 [#33](#sd-33)。
+- **监控最老消息的年龄（age of oldest message），不只是队列长度**：长度 1 万条可能 2 秒就清空，也可能卡了 2 小时；年龄直接对应用户感受到的延迟，告警按它设（Grokking Modern SD「Guide to prepare…2027」）。
+- **队列只吸收短时尖峰**：如果下游硬上限低于持续峰值，积压只会一直涨。课程通知服务例子：1,000 万条/天 ≈ 116 条/s 均值，10 倍峰值 ≈ 1,160 条/s，而 provider 上限 500 条/s → 每秒多出约 660 条；**加 worker 没用，因为瓶颈在 provider**。可选项：买更多 provider 容量、拆到两家 provider、按紧急程度排优先级、接受峰值时更长的延迟。*"The queue absorbs short spikes only; if the provider caps at 500 a second and peak is 1,160, more workers won't help — I'd prioritize urgent messages and add a second provider."*
+- **下游不是你的系统时，加机器不解决问题**（Twilio 经验）：运营商不会返回干净的错误，只会丢或延迟消息 → 每个 provider 一个队列 + 单独限流 + 重试；内部服务间“闲聊”流量过大时，加实例反而更糟，要先审查通信和分区（Grokking Modern SD「6 Tips from a System Design Expert: How Twilio Builds for Scale」）。
 
 ### 2.5 Idempotency & Dedup <a id="s2-5"></a> [↑ 目录](#toc)
 
@@ -390,16 +557,49 @@ Out of scope: recommendations, search ranking, seller tools
 - **worker 只在“记录安全结果之后”才 ack**；处理流程：读 workflow 状态 → 做下一个未完成步骤 → 落状态 → ack。
 - **DLQ 不是完成路径**：进 DLQ 的消息带 orderId、操作名、尝试次数、失败原因；恢复前先查 order intent、去重记录、provider 结果，修好原因或取消订单再**有意识地**重放（replay）——**盲目整批回灌主队列只会重建 backlog**。重试要区分瞬时 vs 永久失败，并设上限。
 - **用 3 个故障注入（fault injection）测试证明“一次逻辑支付 ≤ 一次扣款”**（Staff 加分：给出验证方式而不只说“我们幂等”）：① 同一 orderId + attemptId 发两次 → 一次扣款一条记录；② provider 接受后、记录完成前杀掉 worker → 恢复时复用同一幂等键或对账；③ 构造永久失败 → 达到上限进 DLQ，健康订单不受影响。
+- **写 API 时逐个方法说清幂等性**（小红书「System Design临时抱佛脚攻略」）：
+
+| 方法 | 例子 | 重复调用的结果 |
+|---|---|---|
+| `GET` | `GET /orders?cursor=…&limit=20` | 只读，天然幂等；返回 `next_cursor` |
+| `POST` | `POST /orders` → `201 Created` | **不幂等**：客户端超时重试会建两单 → 带 `Idempotency-Key` 头 |
+| `PUT` | `PUT /profiles/{id}` 整体替换 | 幂等：重复多次最终状态一样 |
+| `PATCH` | `PATCH /orders/{id}` | 看语义：“把状态设为 X”幂等；“数量加 1”每次都累加，不幂等 |
+| `DELETE` | `DELETE /items/{id}` | 幂等：第二次返回 404 也算幂等（状态没变） |
+
+  状态冲突（例如订单已取消还要发货）→ **409 Conflict**；被限流 → **429 Too Many Requests**（带 `Retry-After`，§3.1）。POST 的去重和结果存储按上面要点做。
+- **另外两种幂等手段**（Grokking Modern SD「Distributed System Design Patterns」）：**版本检查**（请求带 version，旧版本的更新直接拒绝）；**可交换操作**（设计成先后顺序无关的操作，如集合加入、取最大值）。
+- *"POST creates, so it carries an Idempotency-Key; the server enforces it with a unique constraint and replays the stored response. PUT and DELETE are idempotent by definition — a second DELETE returning 404 is still idempotent."*
 
 ### 2.6 Outbox / CDC（双写问题） <a id="s2-6"></a> [↑ 目录](#toc)
 
 - **要点**：“写 DB + 发消息”不是原子的。Transactional outbox：同一事务写业务表 + outbox 表，relay（轮询或 CDC/Debezium）投递（delivery），消费者幂等（idempotent）。CDC：直接从 binlog 流出变更。
 - **追问**：relay 挂了？重复投递？outbox 表膨胀？
 
+![同步路径一次本地事务返回订单号，异步路径由 outbox 发布事件给多个消费者|800](img/29-sync-async-outbox.svg)
+
+- **画两条路径**（小红书「System Design临时抱佛脚攻略」；图中编号对应）：
+  - **同步**（1–4）：Client → API gateway → LB → 订单服务 → 订单 DB，**订单行和 outbox 行在同一个事务里写**，提交后返回订单号。它回答“客户端什么时候拿到结果”。
+  - **异步**（5–6，A/B）：outbox publisher 读新行 → Kafka（key = 订单号）→ 通知服务（A）、搜索索引（B）各自消费。它回答“谁消费、失败怎么办”。
+  - 深挖点：消费组（consumer group）、分区键（partition key）、重试、DLQ，以及下面三条规则。
+- **outbox 之后的三条规则**（Grokking Modern SD「Design of Google Calendar」）：
+  - **成功 = 业务行 + outbox 行已提交**。之后的通知、同步、投影全部异步带重试；下游晚到（邀请邮件延迟）不会让一次成功的写变成失败。
+  - **消费者按事件 / mutation ID 去重，并比较版本号**：publisher 崩溃重启会重发，at-least-once 和乱序都会发生，晚到的旧消息不能覆盖新状态。
+  - **只在单个资源（一个订单 / 一个日历 / 一个文档）内保证顺序**：用资源 ID 当分区键，Kafka 只保证分区内有序；全局排序要额外协调，换不来正确性。
+- **不用 outbox 的典型事故**（Grokking Modern SD「Guide to prepare…2027」）：DB 写成功、入队失败 → DB 里有一条**孤儿记录（orphan record）**，永远没人处理。
+- **事件溯源（event sourcing） + outbox**（Grokking Modern SD「Distributed System Design Patterns」）：只存事件序列，状态靠重放得出；写侧追加事件、读侧建投影（projection），天然配 CQRS（§2.2）。好处：审计轨迹、可以查“某个时间点的状态”；代价：重放管理、schema 演进、投影延迟。
+- *"The request succeeds once the row and its outbox entry commit in one transaction. A relay publishes afterwards, at least once, so consumers dedupe by event ID and compare versions — a late, older message can never overwrite newer state — and I only need ordering per resource, not globally."*
+
 ### 2.7 Saga / Compensation <a id="s2-7"></a> [↑ 目录](#toc)
 
 - **要点**：跨服务长事务拆成本地事务 + 补偿（compensation）；编排（orchestrator）vs 协同（choreography）。有些副作用**不可逆**（已发邮件、已调外部 vendor、已限制账户）→ 要设计“前向修正”而非回滚（rollback）。
 - **追问**：补偿也失败了？如何保证最终一致（eventual consistency）？
+- **两阶段提交（2PC, two-phase commit）vs saga**（Grokking Modern SD「Distributed System Design Patterns」）：
+  - 2PC：协调者先发 **prepare**（各参与方锁住资源并表态能否提交），全部同意再发 **commit**。强一致，但**同步阻塞**：参与方在两个阶段之间一直持锁，**协调者在 prepare 之后挂掉，参与方就卡在“不确定”状态**。适合少量参与方、都在自己掌控的数据库里、正确性远比吞吐重要的场景。
+  - Saga：每个服务做本地事务 + 发事件，失败由补偿步骤处理；不阻塞、可扩展，代价是隔离性弱、调试和追踪难。
+  - 选择：跨微服务、长流程 → saga（+ outbox）；同一个数据库内的多行 → 本地事务就够，不需要 2PC。
+- **库存这类争用场景常用乐观锁（optimistic locking）+ 重试代替 2PC**：冲突时重试，而不是全体阻塞（Grokking Modern SD「System Analysis vs. System Design」的售票例子）。
+- *"2PC blocks every participant on the coordinator between prepare and commit, so across microservices I'd use a saga with compensating steps and keep 2PC, if at all, inside one database boundary."*
 
 ### 2.8 Workflow Engine & State Machine <a id="s2-8"></a> [↑ 目录](#toc)
 
@@ -410,6 +610,10 @@ Out of scope: recommendations, search ranking, seller tools
 
 - **要点**：token bucket（允许突发）/ leaky bucket（平滑）/ fixed vs sliding window。分布式限流（rate limiting）状态必须集中（Redis + Lua 原子）或做分片（sharding）配额（quota）。**背压（backpressure）**：有界队列 + 拒绝/降级（graceful degradation），让过载可见并快速失败（fail fast）；无界队列（unbounded queue） = 延迟无限增长。
 - **追问**：分布式限流的精度 vs 性能？下游有硬 TPS 上限怎么办？
+- **三种节流（throttling）**（Grokking Modern SD「Requirements of a Rate Limiter's Design」）：hard（超过就拒）· soft（允许超出一个百分比：限 500、容忍 5% → 最多 525）· elastic / dynamic（系统有空闲资源时允许超出，没有固定上限）。
+- **为什么负载均衡器（load balancer）不能当限流器**：LB 能按阈值拒绝或排队，但只数请求，不知道每个操作有多贵（一次便宜的读和一次昂贵的导出算一样）；要按操作限流，限流器得放在懂业务的网关或应用层。*"A load balancer counts requests, not cost; to limit an expensive operation I need a limiter that understands operations."*
+- **每个 DC 各自限流有漏洞**：同一个用户从两台机器发请求，其中一台走 VPN 被路由到另一个 DC，两边各算各的，总量就超了限。要一个一致的全局上限只能用全局共享的计数（比如分布式 token bucket），代价是跨 DC 的延迟和更少的冗余路径；同 DC 内通常 < 1 ms。
+- **单机层面**：Linux cgroups 可以限制一组进程的 CPU 时间、内存、磁盘 I/O、网络带宽并做计量；限流服务可以把规则下发给每个节点上的 cgroups 去执行。
 
 ### 2.10 Retries with Jitter <a id="s2-10"></a> [↑ 目录](#toc)
 
@@ -422,6 +626,9 @@ Out of scope: recommendations, search ranking, seller tools
 - **重试决策放在调用方**：只有调用方知道剩余 deadline 和这个操作是否幂等（idempotent）；网关（gateway）只能做粗粒度的总 deadline / 准入限制，推断不了业务幂等。
 - **明确的拒绝永远不重试**：校验失败、支付被拒、鉴权（authorization）失败、**库存不足**（再发一次也变不出库存）。
 - **证据对应控制**：错误率看失败、延迟看是否逼近 deadline、**饱和度**（在途请求数、连接数、队列深度、线程耗尽）看调用方是否在堆积。下游请求率在故障中下降 = 熔断（circuit breaking）/限流在起作用，**不等于找到了根因（root cause）**。
+- **舱壁（bulkhead）**：每个依赖、每类请求用**单独的线程池 / 连接池**，一个依赖卡死只耗尽自己的池，不会拖垮整个服务。和熔断器、超时、请求预算一起用（Grokking Modern SD「Distributed System Design Patterns」）。*"Separate connection pools per dependency, so a slow recommendation service can't exhaust the threads checkout needs."*
+- **降级优先返回旧数据**：推荐服务挂了 → 熔断后返回缓存里的旧列表，而不是报错。**宁可给旧数据，也不给错误页**（Grokking Modern SD「System Design Interview Trap」）。韧性三问：去掉这个框系统会停吗（单点）？依赖变慢时怎么降级（缓存、部分结果、隐藏功能）？**恢复回来的服务会不会被积压的请求再次打垮**（§2.17 第 5 条）？
+- **慢节点 ≠ 死节点**：超时后切走的旧节点可能稍后照样完成写入，failover 路径要 fence 旧节点或保证操作幂等（详见 [§2.23](#s2-23) 故障模型）。
 
 ### 2.11 Multi-region / Multi-DC <a id="s2-11"></a> [↑ 目录](#toc)
 
@@ -436,6 +643,10 @@ Out of scope: recommendations, search ranking, seller tools
 
 - **要点**：RED（rate/errors/duration）给服务，USE 给资源；分布式 tracing 贯穿异步边界（trace id 写进事件）；**业务指标 ≠ 技术指标**；SLO + error budget；告警按症状不按原因。
 - **三种信号回答三个不同问题**（课程补充）：**metrics** = 是否不健康、范围多大、缓解有没有起效（证明不了根因（root cause））；**logs** = 这一跳返回了什么错误（按错误码、依赖、配置版本、release 分组）；**traces** = 一个慢请求的时间花在哪一段（下游 span 变长 vs 新的应用 span）。
+- **SLO 要写成可测的句子**（Grokking Modern SD「Scalable Systems 101」）：例如 *"99.9% of requests under 300 ms, error rate under 0.1%."* 对应的 SLI：请求延迟、可用性、**饱和度**（CPU、内存、队列深度）。看 **p95 / p99 尾延迟（tail latency）**，不看平均值；错误预算（error budget）决定这个周期做功能还是做可靠性。
+- **故障检测靠心跳（heartbeat）**（Grokking Modern SD「Key Concepts…」）：有中心节点时，所有服务器定期向它发心跳；没有中心节点时，每台随机挑几台互发。连续丢 N 次心跳才标记为“疑似故障”，不是一次就判死。
+- **跨服务排障**（Grokking Modern SD「Distributed Systems Considerations and Trade-Offs」）：跨服务的请求串联见下面“日志本身的规则”；另外监控复制延迟（replica lag）和分区大小；**混沌工程（chaos engineering）**：主动杀节点、注入网络延迟，验证 failover、重试和降级真的生效。
+- 课程在每个设计里都要问的一句：*"How would we know this is broken before customers tell us?"*
 ![事故：先保护客户（定级、分角色、可逆止血、验证），再诊断](img/10-incident-response.svg)
 
 - **事故（incident）前三步**（“dashboard 上 p95 和 5xx 都涨了、CPU 正常、20 分钟前刚发布”）：
@@ -448,6 +659,17 @@ Out of scope: recommendations, search ranking, seller tools
 
 - **逐边界排障法**（课程用“应用连不上私有数据库”做例子，方法通用）：按依赖顺序列假设（DNS 解析 → 路由/回程 → 网络过滤 → workload 身份 → 数据库授权），每步说：**假设、能区分它和下一层的最小测试、预期观察（什么结果排除、什么结果保留）**。信号含义：**SYN 超时** = 路由/过滤/回程都还可能；**TCP reset** = 有东西主动拒绝了，要先找出是谁发的；**认证（authentication）错误** = 网络已通，问题在身份；授权（authorization）拒绝 = 身份已验证但没权限。**排到一层没问题，只排除这一层，不证明后面都对**；收集证据期间只做安全的止血（恢复已知良好的 DNS 记录、回滚昨天的变更、切流到健康实例）。
   - *"A clean private DNS answer is evidence of naming, not of reachability."* / *"Reachability is not authorization."*
+- **日志本身的规则**（Grokking Modern SD「Introduction to Distributed Logging」；完整的日志管道见 [§3.9 #37](#sd-37)）：
+  - **结构化（JSON）+ 级别**：DEBUG / INFO / WARNING / ERROR / FATAL；生产通常只收 WARNING 及以上，DEBUG/INFO 留给开发或临时排障。print 语句不行：没有级别、写到 stdout 不持久、没有因果信息。
+  - **控量靠采样（sampling）和过滤**：高量低价值事件（例如评论）按可配置比例记录；或按消息类型只记高优先级。**但端到端链路不能采样**：一笔 ATM / 支付交易要经过风控、卡校验、有效期检查等多个服务，缺任何一跳的日志，整条链路就拼不起来。
+  - **不记 PII 和密钥**（姓名、地址、邮箱、卡号、密码）；确实要记就先加密。日志会暴露内部流程，日志系统本身要按数据存储来保护；日志库也是攻击面（Log4Shell，CVE-2021-44228，2021-11，CVSS 10.0，远程代码执行）。
+  - **跨服务串联**：入口服务为每个请求向 sequencer 要一个**因果有序**的 ID（ID1 < ID2 表示 ID1 先发生），传给所有扇出调用，每行日志都带上；按这个 ID 过滤、升序排序，就是这个请求的完整时间线。这和上面“trace id 写进事件”是同一件事。
+  - *"Logs are structured JSON with a severity, no PII or secrets. I sample high-volume, low-value events, but never a payment flow, where every hop is needed end to end. The edge assigns a causally ordered request ID and every service logs it, so I can rebuild one request's timeline."*
+- **服务器端监控看不见的故障**（Grokking Modern SD「Focus on Client-Side Errors in a Monitoring System」）：DNS 解析失败 · 客户端到服务商之间的路由出错（例如别的 ISP 错误宣告了你的 BGP 前缀，用户流量被带去了别处）· CDN 或中间设备故障。这些请求根本没到服务器，**服务器日志和 5xx 率都是干净的**；看“流量下跌”又容易误报漏报（只影响一小部分用户时淹没在自然波动里）。
+- **两种做法**（Grokking Modern SD「Design of a Client-Side Monitoring System」）：主动探测（prober，从全球各地定时发请求）——全球有 10 万多个自治系统（AS），铺不全，而且合成流量不代表真实用户；**真实用户上报**——客户端里嵌一个小 agent，失败时把报告发给一个独立于主服务的 collector，collector 侧做流处理发现错误尖刺。
+- **collector 必须在另一个故障域（failure domain）**：主服务 IP 不通 → collector 用别的 IP；主域名解析不了 → 用别的域名；主 AS 被劫持 → 放在别的 ASN；不和主服务走同一家 CDN。最后一公里断网绕不过去 → agent 先在本地缓存，联网后补报。
+- **规模与隐私**：只采样约 1% 的用户；collector 就近部署、分层聚合；用户可以关闭上报；只报服务器日志里本来就会有的字段（不报 traceroute、不报 DNS 解析器信息，避免被用来定位或识别用户）；报告端到端加密，防止 ISP 或中间设备篡改。
+- *"Server logs can't see a user whose request never arrived. I'd embed a small reporting agent in the client that sends failures to a collector on a different IP, domain and ASN, sample about one percent of users, and buffer reports until connectivity comes back."*
 
 ### 2.14 Back-of-envelope 速查 <a id="s2-14"></a> [↑ 目录](#toc)
 
@@ -470,6 +692,9 @@ Out of scope: recommendations, search ranking, seller tools
 - **单节点量级参照**（只记数量级）：关系库 ~1K QPS、KV 存储 ~10K、缓存 10 万–100 万；CPU 活 : 内存活 : IO 活 ≈ 1 : 10 : 100。教学里常用“64 核单机 ~64K RPS”只适合 CPU 密集的极简估算，有 IO 时要打折。
 - **带宽 = 每天字节数 ÷ 86,400 × 8**（别忘了字节→比特）；社交/视频类**出网（egress） ≫ 入网（ingress）**（Twitter 例：入 ~24 Gbps、出 ~394 Gbps）——这句话直接推出“必须上 CDN”。
 - **每个结果都做合理性检查**：数字离谱时说出是哪条假设错了，而不是改数字凑结果。
+- **估算够做决定就停**：例如均值 2,000 QPS、峰值 10K → 拆读写比 → 单实例吞吐 → 缓存能吸收多少 → 决定要不要分片（sharding）。不改变决定的数不算。
+- **课程纠错：别照搬课程各题的服务器数**。Grokking Modern SD 几乎每章都“用 DAU 当峰值 RPS ÷ 单机 64K RPS”（500M DAU → ~8K 台；Search 150M DAU → 2,350 台），就是上面第一条说的“所有 DAU 同一秒到达”那个极端，只能当上界。最离谱的三处：Payment **把每天 5,000 万笔交易当成 5,000 万 RPS** → 782 台，而同一节前面刚算出峰值只有 **~1,400 TPS**；Typeahead 把每天的字符数当成每秒请求数，算出“每秒 525 亿请求 → 82 万台”；客服 bot 50M ÷ 每 GPU 200 次/秒 → **25 万台 GPU**（课程自己也承认实际只要几百到几千台）。Instagram 一节倒是给了下界（按日均只要 ~2 台）。面试里两端都说，再用 80/20 收窄，并说清哪个是上限、哪个是估计：*"Uniform load gives me a floor of a couple of servers, everyone-at-once gives a ceiling of eight thousand; with 80% of traffic in 20% of the day I'd plan around the middle and correct it with real peak data."*
+- **GPU 层按 token 算，不按请求算**：请求数只说明到达压力，真正的工作量是 prefill + decode 的 token/秒（例子见 [§2.24 ⑤](#s2-24)）。Web 层通常几十到几千台，便宜；GPU 层才是成本中心。*"For the model tier I size in tokens per second, not requests."*
 
 **估算练习（假设数字）**：
 - 持续 10 QPS = 一天 864K 次——“大量每日请求”不一定是高 QPS，难点（the hard part / crux）往往是**批次集中**和**外部依赖的硬上限**。
@@ -495,6 +720,44 @@ Out of scope: recommendations, search ranking, seller tools
 - **更多无状态实例不解决共享依赖（shared dependency）的上限**：先找第一个瓶颈（DB 写/锁、热 key、缓存击穿（cache stampede）、第三方限流（rate limiting）、broker 上限），说出要看的指标。隐藏状态（内存 session、本地磁盘上传、长连接（persistent connections））会让负载均衡分不匀、自动扩容（autoscaling）失效。函数计算会**瞬间创建大量连接**，最先打满的往往是 DB / 第三方的连接上限。
 - **配额（quota）是被忽略的容量风险**：代码健康但扩容卡住，先怀疑 provider 配额——区域 CPU 核数/实例族、LB 数、**IP 地址池**、函数并发/突发上限。配额有作用域（账号/项目、region），**生产 region 的配额可能比开发 region 小**。做法：上线前查清配额名和作用域 → 提前申请提额并当成上线依赖跟踪 → 容量压测验证能拉起峰值规模；提额来不及 → 预置容量（贵）或多 region 预案（复杂）。*"Before I trust autoscaling, I'd check the regional compute, load-balancer and IP quotas for this account — and if they can't be raised in time, pre-provision."* AI 场景下对应的是模型 provider 的 token / 请求配额（[06 §1.5、§2.8](https://github.com/whicter/AI-Learning-Notes/blob/main/ai_system_design/06-ai-system-design.md)）。
 - **成本按业务单位讲**：**每完成一单的成本** = 月成本 / 完成订单数（分母是完成的订单，不是 page view 或支付尝试）。给**低 / 高两档**区间而不是一个数；敏感性最高的通常是：峰值倍数（决定预置容量）、**出网流量**、缓存命中率（hit ratio）、利用率、转化率（conversion rate）（转化率低时每单成本上升，哪怕基础设施用量不变）。计算器结果是“场景估算”，不是账单承诺。
+
+**课程补充的几组数**（Grokking Modern SD「Availability」「Reliability」「Maintainability」「Scalable Systems 101」「How Amazon Scales for Prime Day」；小红书「System Design临时抱佛脚攻略」）：
+
+| 可用性 | 每年停机 | 每月停机 | 每周停机 |
+|---|---|---|---|
+| 99%（2 个 9） | 3.65 天 | 7.2 h | 1.68 h |
+| 99.9%（3 个 9） | 8.76 h | 43.8 min | 10.1 min |
+| 99.99%（4 个 9） | 52.6 min | 4.32 min | 1.01 min |
+| 99.999%（5 个 9） | 5.26 min | 25.9 s | 6.05 s |
+
+- **4 个 9 每月只有约 4 分钟**：任何需要人工介入的 failover 都已经超预算，恢复必须自动化。*"Four nines is about four minutes a month, so any manual failover step already blows the budget."*
+- **被问“能不能做到 99.999%”**：这类数字是 SLA 或长期统计出来的，面试里不要拍一个几个 9，改讲**容错（fault tolerance）**：软件故障、单机故障、整个 DC 故障各怎么扛。*"Rather than promise five nines, let me show how the design survives a bad deploy, a server loss and a data-center loss — availability follows from that."*
+- **比较 SLA 时看口径**：provider 可能把计划内维护、只影响部分客户的故障、攻击导致的停机排除在外。
+- **串行依赖的可用性相乘**：一个请求要经过 5 个各 99.9% 的服务 ≈ 99.5%；所以关键路径上的同步依赖越少越好（Prime Day 一课：一次购买要扇出到库存、支付、物流、推荐，全部要一起扩、一起可用）。
+- **可靠性 vs 可用性**：MTBF = （总时间 − 总停机）/ 故障次数（多久坏一次）；MTTR = 总修复时间 / 修复次数（坏了多久修好）。可用性 ≈ MTBF / (MTBF + MTTR)。**经常坏但几秒就恢复**的系统可用性可以很高、可靠性却很低；**很少坏但一修好几天**的系统可靠但不可用。提高可用性最便宜的通常是**压低 MTTR**（自动恢复、runbook、可观测性）。*"I'd invest in fast automated recovery: availability depends on MTTR as much as MTBF."*
+- **Little 定律（Little's Law）**：在途请求数 L = 到达率 λ × 平均耗时 W。例：2,000 RPS × 200 ms = **约 400 个在途请求** → 用来定连接池和实例数。目标利用率留在 **50–70%**，给突发留余量。
+- **存储 = 每天新增条数 × 每条大小 × 保留天数 × 副本数**：100 万条/天 × 1 KB ≈ 1 GB/天 ≈ **365 GB/年**，3 副本 ≈ **1.1 TB/年**；索引和备份另算。口算捷径（小红书帖）：1 天直接按 10^5 s → 100 万次/天 ≈ 10 QPS、1 亿次/天 ≈ 1,000 QPS（上表 12 QPS 的取整版，口算够用）；没有流量曲线时峰值取均值 3–5 倍（上表 2–5× 的偏保守一端），并说明是假设。
+- **自动扩容（autoscaling）按层选信号**：worker 按**队列深度 / 等待时间**扩；API 服务器按 **RPS + p95 延迟**扩；可预见的大促用**定时扩容**提前预热；用**阶梯扩容（step scaling）**防振荡；设最小 / 最大实例数，并在配额（quota）不足、region 故障时测试扩容（Grokking Modern SD「Scalable Systems 101」）。*"I'd autoscale workers on queue age and API servers on RPS plus p95, with min and max bounds and step scaling to avoid oscillation."*
+- **大促要“预测 + 反应”两手**：2018 年 Prime Day 的教训（§2.17）——只靠反应式自动扩容会慢一拍，要按历史数据**提前定时扩容**，同时准备砍掉非核心功能保住下单。
+- **突发流量**：水平扩展 + 溢出到公有云（cloud bursting）；但云也不是无限的——数据中心的并发资源往往被事先签的合同封顶，要提前谈。
+- **数量级变 10 倍，通常要换设计**（课程「The Reality Is More Complicated」的追问答案）：按平均值（如“平均视频 5 分钟”）设计并保持水平扩展（horizontal scaling）没问题，但某个维度涨 10×，往往要重新设计；10× 和 100× 的成本点完全不同。*"I'll design for these averages and scale horizontally, but if any one of them grows ten times, I'd revisit the design, not just add machines."*
+- **延迟的业务代价**（Grokking Modern SD「Best Practices for Achieving Low Latency」，引用公开数据）：Amazon 每慢 100 ms 约损失 1% 销售额；Google 搜索慢 500 ms 流量下降约 20%。用来解释“为什么要定 p99 预算并按跳分配”。*"Amazon measured roughly one percent of sales lost per hundred milliseconds, so I'd set a p99 budget and spend it hop by hop."*
+
+**经典题估算速查**（Grokking Modern SD 各题 Requirements 一节；数字是课程假设，面试时说“assume”。每行最后一列才是重点：这个数决定了什么）
+
+| 题 | 关键假设 → 结果 | 这个数决定什么 |
+|---|---|---|
+| URL shortener | 每月 2 亿新链接、读写 100:1 → 写 ~76/s、重定向 ~7.6K/s；每条 500 B × 5 年 120 亿条 ≈ 6 TB；缓存每日热门 20% ≈ 66 GB | 数据很小，难点是**不可预测的唯一 ID** 和重定向延迟 |
+| Typeahead | 每天 35 亿次搜索 × 15 个字符，**每次按键都是一个请求**；新增不同查询 ~60 GB/天 | 存储小，**请求率**决定机器数；按键间隔 ~160 ms → 响应 < 200 ms |
+| Web crawler | 50 亿页 × ~2 MB ≈ 10 PB / 次全量；每页 60 ms → 单机串行 9.5 年 → 一天爬完要 ~3.5K 个 worker、~1 Tbps | 必须分布式 + 每台多线程；带宽和存储是成本中心 |
+| YouTube | 每分钟上传 500 小时 × 压缩后 6 MB/分钟 ≈ **180 GB/分钟（每种编码一份）**；上传:观看 1:300 → 播放出网 ~12 Tbps | 必须 CDN；存储随编码格式数线性放大 |
+| Instagram | 每天 6,000 万照片 × 3 MB + 3,500 万视频 × 150 MB ≈ **5.4 PB/天（~2 EB/年）**；入 ~500 Gbps，读写 100:1 → 出 ~50 Tbps | CDN + ISP/IXP 边缘缓存、压缩是必选 |
+| Quora | 3 亿 DAU 每人每天 1 问 → ~116 TB/天（视频占 75 TB）；出网 ~215 Gbps ≈ 入网 20× | 读多；媒体走 blob + CDN |
+| WhatsApp | 每天 1,000 亿条 × 100 B = 10 TB/天；服务端只留 30 天 → ~300 TB；收发各 ~1 Gbps（不含媒体）；单机 ~1,000 万长连接 → 20 亿用户只要 ~200 台 chat server | 定容指标是**连接密度**，不是 CPU |
+| Uber | 300 万在线司机每 4 秒上报 → **~75 万次位置写/秒**，但只有 ~114 Mbps | 难点是空间索引的**写入频率**，不是带宽（§3.9 #27） |
+| Google Maps | 3,200 万 DAU × 50 次 ≈ 18.5K 路线请求/秒；每次响应 ~2 MB 地图 → 出网 ~300 Gbps；路网数据 20+ PB 但几乎不变 | 难点是**计算**（最短路径）和路况新鲜度，不是存储增长 |
+| Yelp | 5 亿地点 × ~1.3 KB ≈ 650 GB；加 10 年评论 ≈ 2.8 TB | 单机都放得下；难点是读 QPS 和空间查询延迟 |
+| News feed | 5 亿 DAU × 每天打开 10 次 ≈ 58K RPS；每人预计算 200 条 → 文本 0.5 PB、媒体 ~56 PB | 只给活跃用户预计算；媒体进 blob + CDN |
 
 ### 2.15 Security & Recovery：身份优先授权 + RTO/RPO <a id="s2-15"></a> [↑ 目录](#toc)
 
@@ -550,6 +813,7 @@ Out of scope: recommendations, search ranking, seller tools
 | Facebook 2021（约 6 小时） | 一次评估容量的维护命令把所有 DC 从骨干网断开；审计工具没拦住；DNS 服务器连不上 DC 就按“保护机制”撤回自己的路由 → 全球解析不到 | **自动化 + 配置推送（config push）是最大的故障域（failure domain）**（呼应 §1.6）；保护机制在“全部同时失联”的边界条件下反而致命；远程运维工具依赖同一网络 → 只能派人进机房 |
 | AWS Kinesis 2020 | 给前端集群加机器 → 超过 OS 线程上限 → 分片（sharding）映射建不起来；Cognito、CloudWatch 依赖它，自动扩容（autoscaling）和 Lambda 又依赖 CloudWatch，状态页还依赖 Cognito | **扩容（scale-out）本身就是一次变更**，要灰度（gradual rollout / canary）；启动时从权威存储读元数据，不要从同伴节点读；关键服务给独立的前端集群做隔离 |
 | AWS us-east-1 2021（约 8 小时） | 内部网络的自动扩容引发连接风暴 → 链路设备拥塞 → **激进重试（retry）让拥塞持续** → 控制面（control plane） API 失败（已在跑的实例正常），监控数据也传不出来 | **控制面和数据面（data plane）分离**；有界重试 + 削峰（§2.10）；监控链路不能和被监控系统共用同一条路 |
+| Amazon Prime Day 2018（数小时） | 开售流量超过预估容量；自动扩容因配置问题跟不上，只能手动加机器；微服务依赖级联，连带其他业务受影响。临时退到简化版首页、挡掉国际流量。损失估计超过 1 亿美元（约 120 万美元/分钟） | **容量估算错是首要原因**——估算要基于有依据的假设；大促**提前定时扩容**，不只靠反应式扩容；预先准备降级页面和**砍非核心功能的开关**（Grokking Modern SD「How Amazon Scales for Prime Day」） |
 
 **可以直接说的五条**：
 1. 配置推送、容量变更都按发布（release）对待：分阶段、金丝雀（canary）、异常自动停。 / EN: "Treat config pushes and capacity changes as releases: staged, canaried, auto-halt on anomalies."
@@ -559,6 +823,11 @@ Out of scope: recommendations, search ranking, seller tools
 5. 计划冷启动（cold start）：容量逐步恢复，防止回来时被积压流量再次打垮；演练“所有远程工具都不可用”的场景。 / EN: "Plan the cold start: restore capacity gradually so the backlog doesn't knock it over again, and drill the 'no remote tools' scenario."
 
 - *"The pattern in most large outages is the same: a routine change, a hidden shared dependency, then the tools you need to recover depend on the thing that's down. So I'd ask of this design: what does our monitoring and our rollback path depend on?"*
+- **课程补充：从外面看自己**（Grokking Modern SD「Lessons from System Failures」）：
+  - **监控要有独立、分布在各地的观测点（vantage points）**：组件故障是常态，目标是“只影响少数用户、只持续很短”。Downdetector 这类众包信号几乎总显示有人在某处出问题，所以要靠自己的多地探测区分“局部”和“全局”。
+  - 状态页和探测也要放在自己的故障域之外（上面第 2 条）：大事故里内部 dashboard 往往和服务一起挂，公司只能退到 Twitter 这类外部渠道发通告。
+  - **故障域的定义**：两个域互相在对方的爆炸半径（blast radius）之外，才算独立。
+  - *"I'd host the status page and the synthetic probes outside our own failure domain — a dashboard that shares the blast radius goes down with the service."*
 
 
 ### 2.18 Kafka 机制层追问 10 题（消息队列八股的 Staff 答法） <a id="s2-18"></a> [↑ 目录](#toc)
@@ -646,6 +915,209 @@ Out of scope: recommendations, search ranking, seller tools
 - **死信主题（DLT, dead-letter topic）**：重试到上限仍失败的消息转存到这里，等人工或单独流程处理。
 </small>
 
+### 2.19 DNS 与负载均衡（GSLB、L4/L7、分层部署） <a id="s2-19"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD 的 DNS 两节和负载均衡三节（「Introduction to Domain Name System」「How the Domain Name System Works」「Introduction to Load Balancers」「Global and Local Load Balancing」「Advanced Details of Load Balancers」）。图中编号对应下面的步骤。
+
+![域名解析（1–4），再经过三层负载均衡（5–7），最后按路径分流（A、B）|800](img/28-dns-lb-tiers.svg)
+
+**DNS 解析怎么走**
+1. 客户端向本地解析器（resolver，ISP 或公共 DNS）发**一次递归查询（recursive query）**：只要最终 IP。
+2–4. 解析器自己做**迭代查询（iterative query）**：问根服务器 → 得到 `.com` TLD 服务器的地址（referral）→ 问 TLD → 得到公司权威 DNS（authoritative DNS）的地址 → 问权威 DNS → 拿到 IP。根和 TLD **只给转介，不替你继续查**，这样中心设施的负载最小。名字从右往左解析。
+- **记录类型**：A（主机名 → IPv4）、AAAA（→ IPv6）、CNAME（别名 → 规范名）、NS（域 → 权威 DNS 主机名）、MX（邮件服务器）。
+- **每一层都缓存**（浏览器、OS、解析器）；即使域名没缓存，解析器也常缓存了 TLD / 权威服务器的地址，可以跳过根。
+- **DNS 是最终一致的**：记录变更要等各层缓存的 TTL 过期才生效，从秒到天。
+- **TTL 和故障切换**：TTL 越小，切到备用集群后用户受影响的时间越短（重视可用性的公司低到 **120 s**），代价是 DNS 查询更多。**要换 IP 前先把 TTL 调低**，等旧 TTL 过期后再换，并让旧 IP 在过渡期继续服务或转发。*"For fast failover I'd keep a low TTL, like 120 seconds, trading more DNS queries for at most a couple of minutes of stale routing — and I'd lower it ahead of any planned IP change."*
+- **传输**：默认 UDP（无握手、快，失败就重发、常换一台服务器）；响应超过 512 字节或区域传送（zone transfer）走 TCP；隐私需求用 DoH / DoT。
+- **规模**：13 个逻辑根服务器（A–M），由约 1,000 个副本实例承载。
+
+**全局负载均衡（GSLB）：先选 region / DC**
+- **DNS 轮询（round robin）**：每次返回多个 IP 并轮换顺序。两个问题：**大 ISP 缓存一个 IP，把它所有用户都送到同一台**（负载不均）；**检测不到故障**，TTL 过期前一直把挂掉的 IP 发出去。
+- **更稳的 GSLB**：权威 DNS 按**解析器的 IP**（通常离用户近）+ 各 DC 的健康和容量返回最近的健康 DC（GeoDNS，如 Route 53、Cloudflare）；或用 **anycast**（同一个 IP 在多个地点宣告，网络路由把流量送到最近的点）；或用应用交付控制器（ADC）按实时健康转发。**每个 DC 的本地 LB 通过控制面连接持续向 GSLB 上报健康**，GSLB 据此按区域配置导流、自动切走故障区域。
+- **为什么 DNS 不够、还要本地 LB**：512 字节放不下所有服务器 IP；客户端随机挑 IP 可能撞上忙的 DC；缓存和长 TTL 让故障恢复慢。
+
+**本地负载均衡：在 DC 内选实例**
+- 客户端连的是**虚拟 IP（VIP）**，LB 作为反向代理把请求分到后端池。LB 自身也要冗余（主备对或多实例），**不能成为单点**。
+- **算法**：轮询；加权轮询（机器配置不同）；**最少连接（least connections）**（请求耗时差异大时最好用，长任务不会堆在一台）；最短响应时间（延迟敏感）；IP 哈希（会话粘性（session stickiness））；URL 哈希（不同路径到不同集群）。静态算法（轮询）简单但看不到实时负载；动态算法（最少连接）要交换状态，但能绕开过载和不健康的实例，实际效果更好。
+- **有状态 vs 无状态 LB**：有状态 LB 记住“客户端 → 后端”映射，要在所有 LB 之间同步，限制扩展；无状态 LB 用**一致性哈希（consistent hashing）**算出后端，更快更轻，但扩缩容时映射会变。**最好把会话状态放到分布式缓存或 DB，让 LB 无状态。**
+- **L4 vs L7**：L4 看 TCP/UDP，同一连接的所有包都送到同一后端，不看内容，快；L7 看 HTTP 头、URL、cookie，能按路径路由、终止 TLS（TLS termination）、限流、改写头，聪明但更耗 CPU。
+- **大 DC 的分层部署**（图中 5–7）：第 0 层 DNS → **第 1 层 ECMP 路由器**（等价多路径，用 IP 哈希或轮询把流量分给多台 L4 LB，让 LB 层本身能横向扩）→ **第 2 层 L4 LB**（用一致性哈希保证同一连接一直落到同一台 L7 LB，扩缩容和故障时不断连）→ **第 3 层 L7 LB**（终止 TLS、做 HTTP 健康检查、按路径分流：A `/slides` → 幻灯片集群，B `/docs` → 文档集群）。应用服务器只管业务逻辑。
+- **直接服务器返回（DSR, direct server return）**：响应不必原路穿过每一层 LB，可以由服务器直接回到出口路由器，省掉 LB 带宽（大响应如视频字节）。**但如果 TLS 在 L7 LB 终止，响应必须回到 L7 LB 加密**，所以 DSR 多用于非 HTTPS 流量。
+- **实现形态**：硬件 LB（性能高、贵、锁定供应商）；软件 LB（如 HAProxy / NGINX，便宜、可编程，用便宜的影子实例做 HA）；云 LB（按用量计费，GSLB 能力强）；服务之间还可以用客户端负载均衡（client-side load balancing），见 [§2.20](#s2-20)。
+- **健康检查的坑**：探测太频繁、或者实例刚恢复就把全部流量切回去，会把恢复中的服务再次打挂 → 健康检查要有间隔和阈值，恢复的实例**慢启动（slow start）**逐步加权重（Grokking Modern SD「System Design Interview Trap」）。
+- *"Two layers: GeoDNS or anycast picks a healthy region using health data each data center's load balancers report, then inside the region traffic goes ECMP routers, L4 balancers with consistent hashing for connection affinity, and L7 balancers that terminate TLS and route by path. I keep the balancers stateless by pushing session state into a cache, and use least-connections where request costs vary."*
+
+**追问**：DNS 轮询为什么不够？（ISP 缓存导致不均 + 检测不到故障）· 会话粘性还是无状态？（状态放缓存，LB 无状态）· L4 还是 L7？（要按内容路由或终止 TLS 就要 L7）· LB 自己挂了？（VIP + 主备 / ECMP 后面多台）。
+
+### 2.20 客户端负载均衡（client-side load balancing）：P2C + aperture <a id="s2-20"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD「Client-side Load Balancer for Twitter」。Twitter 的实现是 Finagle 里的 deterministic aperture；同一思路也在 Netflix、Yelp、gRPC 客户端里用。
+
+- **为什么不用中心 LB**：Twitter 从 Ruby on Rails 单体（monolith）拆成微服务（microservices），每个服务几百到几千个实例。服务之间的每次 RPC 都过一层中心负载均衡器（load balancer），它就成了吞吐瓶颈、额外一跳延迟和一个故障点。
+- **做法**：负载均衡逻辑放进调用方的 RPC 库；后端实例向服务注册中心（service registry）注册，调用方从注册中心拿实例列表，**自己挑**发给哪个实例。好处：少一层硬件、少一跳、没有单一漏斗、没有中心排队。代价（课程没讲，面试要补）：每种语言都要一个客户端库，改策略要升级所有调用方；常见折中是 sidecar 代理（service mesh），逻辑仍在客户端一侧，但和业务代码解耦。
+- **两层要分开均衡**：**请求（request）分布**（L7，每个请求发给谁）和**会话（session）分布**（L5，每个客户端和哪些实例保持连接）。会话不均，请求一定不均。
+- **请求层：P2C（power of two random choices）**——每个请求随机挑两个实例，发给负载（在途请求数或延迟）低的那个。只多看一个，负载分布比“随机挑一个”好**指数级**，而且不需要全局协调。*"Pick two at random and send to the less loaded one — it's almost free and dramatically better than random."*
+- **会话层四种方案**（每个客户端连多少、连哪些实例）：
+
+| 方案 | 做法 | 可扩展 | 均匀 | 省连接 |
+|---|---|---|---|---|
+| 全连接（mesh） | 每个客户端连每个实例 | 否（几千 × 几千条连接 + 健康检查） | 是 | 否 |
+| 随机 aperture | 每个客户端随机连一个子集，子集大小按负载动态调整 | 是 | **否**（有的实例被很多客户端选中，有的闲着） | 是 |
+| 确定性 aperture（离散环） | 客户端和实例都按序号放到环上，每个客户端连顺时针接下来的 N 个（如 3 个）实例 | 是 | 弱：单个服务均匀，但**多个不同的调用方服务**打同一组后端时，各自的环叠在一起会出热点 | 是 |
+| 确定性 aperture（连续环） | 客户端占环上一段连续区间，按区间和实例的**重叠比例**分配，可以只占某个实例的一部分；挑选时在区间内取两个坐标，用 P2C 按重叠比例加权 | 是 | 是 | 是（边界上可能多一条连接） |
+
+- **确定性 aperture 的好处**：客户端之间几乎不用协调（只要知道自己的序号和总数）；客户端或实例数量变化时，只有少量连接要换，类似一致性哈希（consistent hashing），但它保证**每个实例分到的连接数相等**。
+- *"At microservice scale a central load balancer is a throughput bottleneck and an extra hop, so each client balances itself: P2C picks the instance per request, and a deterministic aperture on a continuous ring decides which subset of instances each client keeps sessions to — fair, scalable, and stable when either side resizes."*
+- **追问：什么时候还是要中心 LB？** 外部流量入口（要 TLS 终止、WAF、全局路由）和调用方不受你控制的时候（第三方客户端、浏览器）。客户端负载均衡只适合服务之间的内部 RPC。*"Client-side balancing is for internal RPC where we own the callers; the edge still needs a real load balancer."*
+
+### 2.21 CDN：选边缘、回源、新鲜度 <a id="s2-21"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD 的 CDN 一章（「Introduction to a CDN」「Design of a CDN」「In-Depth Investigation of CDN: Part 1 / Part 2」「Evaluation of CDN's Design」）。本节是机制；“Design a CDN”这道题的答法见 §3.9 [#35](#sd-35)。
+
+- **为什么需要**：只有一个源站（origin）有三个问题——延迟（2021-12 实测：美东到美西 RTT ~63 ms，美东到开普敦 ~226 ms；语音通话端到端要 < 150 ms）· 同一份字节给每个用户各发一遍，长路径要穿过多个 ISP、容易拥塞 · 单点。CDN 把内容放到离用户一跳的地方，源站只发一次。
+- **组件**：路由系统（决定用户去哪个边缘）· scrubber（流量清洗服务器，检测到攻击时把 DDoS 流量和正常流量分开）· 边缘服务器（edge server；热数据放内存，冷数据放 SSD/HDD）· parent cache（上一层的区域缓存，挡住长尾回源）· distribution system（把内容推到各边缘）· 源站（事实来源）· 管理系统（延迟、丢包、负载、计费用量）。
+
+![CDN：DNS 选边缘，未命中依次问上一层缓存和源站|800](img/31-cdn-request-flow.svg)
+
+- **请求流程（对应图中编号）**：1. 用户解析域名，CDN 的权威 DNS 按位置、负载、缓存情况返回某个边缘的 IP；2. 请求（遭受攻击时先过 scrubber）到 PoP 内的负载均衡器，再到边缘服务器，命中就从内存或 SSD 返回；3. 未命中先问同一 PoP 的兄弟节点，再问 parent cache；4. 还未命中才回源。静态文件也可以由 distribution system 提前推到边缘（虚线）。
+- **push vs pull**：push（源站主动推，适合很少变的静态资源：logo、商品图；副本多、可用性好，但内容常变时白推）· pull（第一次被请求时回源拉，按 TTL 缓存；适合动态、长尾、访问量大的内容，省存储）。真实 CDN 都是混合的。*"Push for static assets that rarely change, pull with a TTL for everything else."*
+- **动态内容也能加速**：edge scripting（在边缘按用户位置、时间、第三方 API 生成内容）· 源站到边缘之间压缩 · ESI（Edge Side Includes：页面里标出动态片段，边缘把缓存的静态部分和回源拿到的动态片段拼起来）。视频用 DASH / HLS：manifest 列出各清晰度的分段地址，播放器按网速选。
+- **“最近”的边缘 = 网络路径短、带宽大、负载低**，不一定是地理上最近。四种路由方式：
+
+  | 方式 | 怎么做 | 取舍 |
+  |---|---|---|
+  | DNS 重定向（Akamai） | 权威 DNS 先按用户位置选 PoP，再在 PoP 内做负载均衡；第二步的记录用短 TTL | 控制细，负载变了能把用户挪走；但要不停更新 DNS，切换受 DNS 缓存拖累 |
+  | Anycast | 所有边缘共用一个 IP，BGP 把请求送到网络上最近的那个 | 简单、攻击流量天然被分散；路由由网络决定，不看服务器负载 |
+  | HTTP 302 | 源站返回 `Location` 指向 CDN 地址 | 最简单，多一次往返 |
+  | 客户端自己选 | 给客户端一个候选列表 | 客户端没有全局信息，可能挑到忙的 |
+
+- **新鲜度（一致性）四种手段**：定期轮询（每隔一个 TTR 回源检查；内容很少变时浪费带宽）· **TTL + 再验证**（过期后问源站有没有变，没变就续期——HTTP 的 `If-None-Match` / `304` 就是这个）· **租约（lease）**（源站承诺租期内一有变化就通知边缘，到期续租，消息最少；自适应租约按代理负载调租期长短）· purge API（必须立刻生效时主动清）。*"TTL with revalidation for most objects; a lease or an explicit purge for content that must update quickly."*
+- **放在哪**：放进 ISP 网络内部（Akamai、Netflix：离用户一跳，适合电影这类不常变的大文件）vs 放在 IXP（互联网交换点）附近（Google：数据量大、变化快）。**Split TCP**：用户的 TCP 连接在附近边缘终止，边缘到中心机房走长期保持、大窗口的连接，省掉长距离的三次握手和慢启动（slow start）。
+- **租 vs 自建**：商用 CDN 的风险是对方故障、某些地区覆盖差、共享 IP 因为别的客户的内容被封。自建私有 CDN（Netflix Open Connect：设备放进 ISP 和 IXP，不存用户数据，命中率接近 95%，control plane 在云上）前期贵、长期便宜、端到端可控，通常和商用 CDN 互为备份。
+- **失败怎么办**：边缘挂了 → 心跳检测把它摘掉，同 PoP 的其他节点接流量；源站挂了 → 边缘继续返回过期缓存（serve stale），可用性优先。
+- *"The CDN hit ratio is the key metric: every miss costs origin egress and a long round trip, which is why we add a parent tier for the long tail and keep the hot set in RAM."*
+
+### 2.22 Blob / 对象存储：分块、元数据、垃圾回收 <a id="s2-22"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD「System Design: A Blob Store」「Design of a Blob Store」「Design Considerations of a Blob Store」「Evaluation of a Blob Store's Design」。本节是机制；“Design S3”这道题的答法和流程图见 §3.9 [#34](#sd-34)。
+
+- **是什么**：存图片、视频、备份这类非结构化大对象；命名空间是扁平的（账户 → 容器（container）→ blob，容器不能嵌套）；**一次写、多次读**；blob 不可变，更新 = 上传一个新版本。S3、Google Cloud Storage、Azure Blob 都是这一类。KV 存储的值只放 KB 到 MB 级，大对象放 blob 存储、值里只存引用（Grokking Modern SD「System Design: The Key-Value Store」）。
+- **分块（chunking）**：上传的数据切成固定大小的块（例如 64 MB），分散到多个数据节点（data node）；元数据记录“这个 blob 由哪些块组成、每块在哪几台节点上”。块越小，元数据越多、manager node 越忙；块越大，碎片越多、I/O 越差。blob 大小不是块大小的整数倍时最后一块不满，所以元数据还要存 blob 的总大小。
+- **三层元数据，各按自己的 ID 分片**：账户 → 容器列表（按 account_ID）· 容器 → blob 列表（按 container_ID）· blob → 块列表和块位置（按 blob_ID）。所有 ID 由唯一 ID 生成器发。
+- **数据按完整路径做范围分区（range partitioning）**：key = account + container + blob，同一用户的 blob 落在同一个分区，“列出我的文件”只扫一个分区；按 blob ID 随机散列会把列表查询变成全局扫描。
+- **列表分页**：按前缀列，结果超过一页就带一个 continuation token，客户端拿着它取下一页。排序必须靠写入时就建好的索引，不能在请求时对上亿条排序。用户可以给 blob 打 key-value 标签（上传日期、媒体类型），由索引服务建可搜索的索引。
+- **副本放三个地方**：同一 DC（防磁盘、机架坏）· 同 region 的另一个 DC（防机房级灾难）· 另一个 region（防区域级灾难）。集群内同步复制（写在关键路径上，换强一致和耐久性），跨 region 异步复制。**课程前后矛盾**：设计考量一节说每块三份，评估一节又说每个 blob 四份；面试说“默认三份，按耐久性目标调整”。
+- **删除 = 墓碑（tombstone）+ 垃圾回收（garbage collection）**：同步删掉所有块的所有副本太慢 → 只在元数据里标记 DELETED，对外立刻不可见并返回成功，后台 GC 再清理元数据和块。代价是空间晚一点才回收；好处是删除快，也方便支持“保留期内可恢复”。
+- **按偏移量读（流式 / Range 读）**：块序号 = floor(offset / 块大小)，块内位置 = offset mod 块大小。例：64 MB 一块、offset = 100 MB → 第 2 块（下标 1）里的第 36 MB。读到块的末尾就用同样方法取下一块。
+- **缓存三处**：客户端缓存块位置（下次直接找数据节点）· 前端缓存分区表 · manager node 缓存热点块；公开 blob 交给 CDN 按 `Cache-Control` 的 TTL 缓存。
+- **冷热分层与生命周期**（以 Azure 为例）：Hot（常访问）→ Cool（很少访问，至少存 30 天）→ Archive（极少访问，至少存 180 天，读取延迟不定）。生命周期规则按年龄或不活跃自动降层、到期删除，可以只对某个容器或前缀生效。
+- **为什么消息系统不把消息存进 blob 存储**：blob 存储为大对象优化，小读小写效率差（跨区域复制更差）；消息应该存在 broker 本地磁盘上顺序追加（Grokking Modern SD「Design of a Pub-Sub System」）。
+- *"I'd chunk blobs into fixed-size pieces on data nodes, keep the chunk map in metadata partitioned by account and container so listing stays on one partition, replicate each chunk three ways — rack, data center, region — and make deletes a tombstone that a garbage collector reclaims later."*
+
+### 2.23 通信方式与故障模型（RPC、推送协议、fail-stop → Byzantine） <a id="s2-23"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD「Network Abstractions: Remote Procedure Calls」「The Spectrum of Failure Models」「Fault Tolerance」「System Design Primer」「Key Concepts…」「Best Practices for Achieving Low Latency」。
+
+**RPC（remote procedure call，远程过程调用）**
+- 让调用远程函数看起来像本地调用：客户端 stub 把参数**编组（marshalling）**成标准格式 → RPC runtime 发出并等待 → 服务端 runtime 收到交给服务端 stub → 解组后本地调用 → 结果原路返回。runtime 负责传输、重传、确认、加密。
+- **网络失败不能被抽象掉**：本地调用不会“超时但其实执行了”，远程调用会。所以超时、重试、幂等必须由应用层决定（§2.10）。*"Internal calls use gRPC for performance and typed contracts, but I still set explicit timeouts and idempotent retries at the application level, because a remote call can fail in ways a local call can't."*
+- **gRPC** = HTTP/2 + Protocol Buffers：多路复用、双向流、多语言、强类型契约；代价是学习曲线和工具链（浏览器直连需要代理）。
+
+**按调用方选协议**
+
+| 场景 | 选 | 理由 |
+|---|---|---|
+| 公开 API、简单 CRUD | REST（HTTP） | 无状态、通用、好缓存；可能多取或少取数据 |
+| 移动端要拼多个来源的嵌套数据、网络慢 | GraphQL | 客户端只取需要的字段；代价是缓存更难、学习曲线 |
+| 服务间内部调用 | gRPC | 低延迟、流式、强类型 |
+| 服务器单向推送（feed、通知、配置更新） | SSE（server-sent events） | 一条长连接，只有服务器发；客户端发消息要另走 HTTP |
+| 双向实时（聊天、协同编辑） | WebSocket | 一条 TCP 上全双工，任一方随时发 |
+| 长连接不可用时的兜底 | 长轮询（long polling） | 服务器挂住请求直到有数据，客户端收到后立刻再发 |
+| 实时游戏、语音视频 | UDP / QUIC | 不等重传；QUIC 建连快 |
+| 低带宽设备遥测 | MQTT | 轻量发布订阅（车辆、IoT） |
+
+- 短轮询（short polling）：客户端反复请求，没数据就返回空——最浪费，只在频率很低时用。
+- **HTTP/2 多路复用**：一个连接并发多个请求（页面同时取图片、详情、样式），解决 HTTP/1.1 的队头阻塞（head-of-line blocking）。HTTP/1.1 vs HTTP/2 是常见追问。
+- *"For server push I'd use SSE if traffic is one-way, like feeds and notifications, and WebSockets if both sides send, like chat; long polling is the fallback when persistent connections aren't available."*
+
+**故障模型（failure models），从易到难**
+
+| 模型 | 表现 | 设计含义 |
+|---|---|---|
+| Fail-stop | 节点永久停止，**其他节点能可靠发现** | 最简单：直接切走 |
+| Crash | 节点静默停止，**别人发现不了** | 要靠心跳 + 超时去猜（§2.13） |
+| Omission（遗漏） | 收不到请求或发不出响应 | 重试 + 幂等 |
+| Temporal（时序） | 结果正确但**太晚**（算法慢、时钟不同步） | 超时后它可能还会完成 → 要 fencing |
+| Byzantine（拜占庭） | 任意行为：乱发消息、错误结果（bug 或恶意） | 最难；一般业务系统不防，区块链和高安全系统才防 |
+
+- **把“慢”当成“挂”会出事**：超时后你切走了，原节点稍后照样完成写入 → 重复或冲突。切换时要撤销旧节点的租约、用 fencing token 让存储拒绝旧主的写，或者让操作幂等。 *"A slow node isn't a dead node: if I time it out and fail over, it may still complete the write, so the failover path must fence the old node or be idempotent."*
+
+**容错（fault tolerance）的几种做法**
+- **故障切换的冷热**：热备（hot failover，备机一直在跑，切换几乎零停机）vs 温 / 冷备（用时才启动，有延迟但省资源）——和 §2.15 的 DR 四档对应。
+- **前向恢复 vs 后向恢复**：前向 = 识别并修正错误状态继续跑（异常处理）；后向 = 回到故障前的稳定状态（检查点）。
+- **检查点（checkpointing）必须是“一致的一组”**：各进程定期把状态存到稳定存储，挂了从最近的检查点恢复。如果各进程**不协调地**存检查点，可能出现“接收方记录了收到某消息、发送方却没记录发过”的**孤儿消息（orphan message）**，回滚到这组检查点会得到不可能的状态。所以恢复要回到一组**一致的检查点**（流处理里的 Flink checkpoint 就是协调好的一致快照，§3.12）。*"Long-running jobs checkpoint progress so a crashed worker resumes from the last consistent checkpoint instead of starting over."*
+
+**追问**：为什么内部用 gRPC 不用 REST？· SSE 和 WebSocket 怎么选？· 节点超时了就一定挂了吗？· 检查点为什么要协调？
+
+### 2.24 AI 组件当积木（AI building blocks） <a id="s2-24"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD 的 7 节 AI building blocks（「Models as Components in a System」到「Evaluating and Protecting AI Features」）+ 4 道 AI 原生设计题（ChatGPT、AI/ML 数据基础设施、LLM 客服 bot、AI 代码助手），2026-12 读。RAG、agent、语义缓存（semantic cache）、guardrails 的机制已在 [06](https://github.com/whicter/AI-Learning-Notes/blob/main/ai_system_design/06-ai-system-design.md) 展开，这里只留经典 SD 轮里会被追问的部分：输出契约、打分流水线、token 预算、按 token 定容、上线闸门。
+
+**① 模型是一个组件：先定输出契约，再选基础设施**（「Models as Components in a System」）
+- **四种输出，四种处理方式**：预测（prediction，送餐 35 分钟、欺诈分 0.92）→ 喂给业务规则，不直接给用户看；分类（classification）→ 概率 + 阈值决定路由；排序（ranking）→ 还要叠加库存、广告位、地区可售等产品规则；生成内容（generated content）→ 用户直接读，验证要求最高（schema 校验、内容过滤、空或跑题时的兜底）。
+- **执行方式按“决策点”选，不按产品选**：同步（结账时风控打分；模型慢或挂 = 请求慢或挂）/ 异步（上传文档后排队做摘要）/ 预计算（夜间算好推荐放缓存；峰值时便宜，但输入变了就旧）。同一个客服产品可以同步流式生成回复草稿，同时夜间预计算工单标签。
+- **在哪跑**：托管 endpoint（上线快、运维少，规模大了贵、控制少）· 自托管（延迟可控、量大时便宜，运维重）· 端上（隐私好、离线可用，模型小）。
+- **两类失败，两条兜底链**：
+  - 答错 / 不确定（模型健康但输出不可靠）→ 置信度阈值，落到规则或人审（欺诈分在边界附近 → 人工复核；生成内容没过校验 → 拒绝）。
+  - 没答（超时、发布失败、宕机）→ 备用的小模型或旧模型 → 上次的缓存结果（昨天的推荐）→ 优雅降级（支付多加一步验证、商品页隐藏 AI 区块）。**兜底不能依赖同一个模型。**
+- *"I treat the model as a component with an output contract. A fraud score feeds approve, review or decline; generated text needs schema checks and filters. I pick sync, async or precomputed per decision point, and I design separate fallbacks for wrong answers and for missing answers."*
+
+**② 打分流水线：ranking / prediction / classification**（「Ranking, Prediction, and Classification Pipelines」）
+- **feed 排序请求路径（约 150 ms，从百万条里挑几十条）**：请求上下文（用户、设备、地区、会话）→ **候选生成**（便宜信号：关注、粗粒度 embedding、热门池，百万 → 几百，追求召回（recall），没召回的后面排不到）→ **资格过滤**（屏蔽、年龄限制、已删除、地区不可用、两个来源的重复）→ **特征查询**（按用户、按 item、按用户×item）→ ranker 打分 → reranker 按多样性、新鲜度调整。检索或特征存储超时 → 返回缓存的热门内容。原则：**便宜的计算铺得广，贵的计算用得窄。**
+- **特征三种新鲜度**：批量（7 天观看历史，便宜稳定但旧）· 流式（最近 5 分钟点击、最近失败的支付尝试，需要低延迟写的事件管道）· 请求时（设备、当前查询，最新但只描述这一次）。每个特征写明可接受的过期时间：7 天偏好每小时更新就够，欺诈计数要秒级。
+- **离线 + 在线特征存储（feature store）**：离线存历史值用于训练和复现，在线存最新值用于毫秒级查询。**同一个特征定义、同一条计算管道写两个存储**，否则就是训练-线上不一致（training-serving skew）。课程测验的例子：`avg_spend_30d` 一个 Spark 批任务算一份、一个老的 Flink 流任务算一份，两个值不一样 —— 绕过了 feature store。
+- **按时间点正确（point-in-time correctness）**：周二 14:00 的训练样本只能用当时已有的特征；用了周三的聚合就是把未来信息泄露（leakage）进训练，离线指标虚高。
+- **预计算 vs 在线打分**：慢变化的（夜间流失风险分）预计算，延迟稳定但新用户 / 新 item 要等下一批（冷启动（cold start））；依赖请求上下文的（送餐 ETA：距离、路况、餐厅负载）在线算，超时回退到历史均值。常见最优是混合：预计算候选和先验分，在线对小集合重排。
+- **阈值是政策，不是模型**：欺诈分 p∈[0,1]，三档：p < 0.20 放行；0.20 ≤ p < 0.70 加验证；p ≥ 0.70 拦截。改容忍度不用重训，但**每个新模型版本的分数分布会变，阈值要重新校准**。假阳性（误拦正常交易）和假阴性（漏掉欺诈，业务承担损失）的代价要说出来。
+- **标签又慢又偏**：拒付（chargeback）几周到几个月后才到，先用人审结论当代理标签；被拦截的交易永远看不到“到底是不是欺诈”，所以“加验证”那一档的人审结果最有价值。上线：shadow（对比延迟和分数分布）→ canary → 扩量，保留上一版模型以便回滚。新鲜度 bug 和阈值错误先表现为产品症状（feed 变旧、误拦变多），服务日志里没有报错。
+- *"For fraud, the model emits a score and a separate policy maps bands — allow under 0.2, verify up to 0.7, block above. Thresholds move without retraining, but I re-calibrate them for every model version, and the reviewer outcomes in the verify band are my least biased labels."*
+
+**③ 一次 LLM 请求的 token 预算**（「Tokens, Context Windows, and Generation」）
+- **预算由应用负责，不是模型**：32k 窗口的例子 = 系统提示 1k + 用户消息 0.5k + 历史 10k + 检索 18.5k + 预留输出 2k。实际要留余量，并用模型自己的 tokenizer 计数（按字符数估只是粗略值）。
+- **超了怎么办按固定顺序**：① 先预留输出 token ② 给检索设上限 ③ 放最有用的最近几轮 ④ 更早的轮次做摘要 ⑤ 还超就丢低价值上下文。让超大请求被“明确地裁剪或拒绝”，而不是随机失败。
+- **存下来的历史 ≠ 发出去的上下文**：数据库存全部消息（审计、分析）；每次请求由 request builder 在预算内挑选。这也是隐私边界：存什么和发给模型 provider 什么是两个决定。
+- **延迟 ≈ TTFT + 输出 token 数 × 每 token 解码时间**：长 prompt 拉长 prefill → 首 token 慢；长回答拉长 decode。流式输出只改善感知延迟，不缩短 TTFT；用户离开时取消生成能省下剩余 decode（已花的 prefill 收不回）；前缀缓存（prefix caching）要求稳定内容放前面、每次变化的放后面。
+- *"The context window is a budget the application owns: reserve output first, cap retrieval, keep recent turns, summarize older ones. A long prompt hurts time-to-first-token; a long answer hurts decode time."*
+
+**④ 检索与 RAG：06 没细讲的几条**（「Embeddings and Retrieval」「Retrieval-Augmented Generation」）
+- **过滤放在检索前还是后**：前过滤（pre-filtering）每个候选槽位都有用，但需要按过滤条件分区或支持过滤的索引，过滤条件很严时部分 ANN 索引会变慢；后过滤简单但浪费槽位 —— 取回 50 条、只有 8 条过了权限检查，reranker 只剩 8 条可选，相关又合规的文档可能根本没被取回。按过滤条件的选择性决定。
+- **embedding 要版本化**：v1 文档向量和 v2 查询向量之间的距离没有意义（同一家 provider 也一样）。每个 chunk 记录 embedding 模型版本；迁移用影子索引（shadow index，建第二个索引、对比质量再切）、离线全量重算、或按热度增量迁移（新索引没建完前继续用旧的）。
+- **embedding 服务挂了 → 退到只用关键词检索**，并在日志和指标里标出当前检索模式（相关性变了，要看得出来）。
+- **RAG 的版本元数据**：chunk ID 包含文档 ID + 版本；没有版本元数据就答不了“最新的报销上限是多少”，也没法在重新导入时替换正确的 chunk。旧版本要么删除，要么标记为 superseded 并在检索时只取最新。**先授权、再检索**（HR 案件记录根本不进候选集）。
+- **固定流水线优先，agent 次之**：每多一步 agent 循环就多一次推理调用，延迟和成本相乘；只有“下一步取决于上一步结果”时才用 agent。退款这类有副作用的工具调用要带幂等键，并在风险阈值以上走人工审批（agent 循环的细节见 06 §2.3）。
+
+**⑤ 模型服务按 token 定容**（「Serving Models within Latency and Cost Budgets」）
+- **算例**：7B 模型，平均 20 req/s、突发 60 req/s，每次 1,500 输入 + 200 输出 token，目标 p95 TTFT 700 ms、p95 总时长 4 s。稳态 = 30,000 prefill token/s + 4,000 decode token/s。假设单 GPU 在这个目标下能做约 10,000 prefill token/s、约 1,500 decode token/s（批处理后）→ prefill 3.0 张 + decode ≈ 2.7 张 = 5.7 → 至少 6 张，加 25% 余量 ≈ **8 张 GPU**。decode 处理的 token 只有 prefill 的 1/8，却要几乎一样多的 GPU —— **输出长度决定服务成本**。3 倍突发全部不排队要约 17 张，所以短突发靠队列 + 准入控制（admission control）吸收。单卡速率是示意值，面试时说明假设。
+- **KV cache 往往比算力先成为并发上限**：随序列长度、批大小、同时在线的会话数增长；7B 级模型一个 32k token 的对话就可能要几 GB。内存不够时服务端会驱逐会话，被驱逐的请求要重算。量化（8 位 / 4 位权重）腾出显存给 KV cache 和更大的批，质量损失要用 eval 验证。
+- **批处理**：静态批处理（一批一起跑完）vs 连续批处理（continuous batching，每个 decode 步重新调度，完成的离开、新的加入）。批窗口 10 ms 几乎不增加延迟，100 ms 利用率更高但可能让 TTFT 超标；聊天类用短窗口。
+- **两种缓存**：响应缓存（完整 prompt → 完整答案，在 API 层查，只对重复问题有用）；前缀缓存（共享前缀的 KV 状态，在 worker 上，要求同一模型、**token 级完全相同**的前缀 —— 多一个空格就不命中，语义相近也不命中）。所以路由要考虑会话 / 前缀亲和（prefix-aware routing），同时打散会话防止热点副本。
+- **过载的顺序**：每个 worker 的队列先变长 → TTFT 上升 → 触发准入阈值（最大队列深度、显存上限），新请求被拒、延后或改路由 → 超时，客户端重试。控制手段：有上限的重试（带 jitter，每次重试都是真实算力）、能传到 worker 的取消（客户端断开就停止解码、释放显存）、降级模式（小模型、更低的输出上限、部分结果）。自动扩容（autoscaling）只对持续的队列增长起作用，路径上的控制先生效。
+- *"I size LLM serving in tokens, not requests: 20 requests a second at 1,500 in and 200 out is 30K prefill and 4K decode tokens a second — about six GPUs, eight with headroom, and decode costs nearly as much as prefill. Bursts go to queues with admission control on queue depth and KV-cache memory."*
+
+**⑥ 上线闸门：能量化的“可以上线”**（「Evaluating and Protecting AI Features」）
+- **指标对准用户会注意到的失败**：检索看 recall@5；回答看“正确且有检索证据支持”（groundedness，人审或按人工标注校准过的 LLM judge）；排序看 NDCG@k、MRR；分类看 precision/recall（哪种错更伤人）；运维看 p95 延迟、token 用量、每请求成本、兜底率。正确但 p95 要 8 s，或四分之一请求走兜底 —— 不能上线。
+- **评测集固定且版本化**，覆盖正常、边界（文档稀少、措辞模糊、接近上下文上限）、失败（正确行为是拒答的权限敏感问题）、对抗（藏在内容里的恶意指令）。200 条的评测集上 1–2 个点的提升可能只是噪声，要报置信区间。先跑基线（现有关键词搜索或规则 FAQ），证明 AI 的延迟和成本值得。
+- **数字化的上线标准，事先批准**：例如 groundedness ≥ 0.85、p95 ≤ 2 s、每请求 ≤ $0.03、兜底率 ≤ 8%、越权检索 = 0。版本化整套配置（模型 ID、prompt 版本、检索参数、reranker、阈值）；内部用户 → 5% → 全量，每一步对照阈值，任何一项越线就回滚到上一版配置，安全类越线立即回滚。上线后持续抽样生产流量、定期重跑评测（用户行为、文档、provider 模型都会漂移）。
+- **授权由代码保证，不交给模型**；多租户隔离覆盖存储与检索范围、会话记忆、工具调用三处。**缓存 key 只用问题文本会把一个租户的答案泄露给另一个租户** → 缓存 key 要包含授权范围（permission-aware caching）。
+- *"I'd gate launch on a versioned eval set beating a keyword-search baseline, plus numeric limits agreed in advance — say groundedness at least 0.85, p95 under 2 seconds, under three cents a request, fallback under 8%, zero unauthorized retrievals — and roll back the whole versioned config on any breach."*
+
+**⑦ 四道 AI 原生设计题速记**
+- **ChatGPT 类对话系统**（「System Design: ChatGPT System」「Design of a ChatGPT System」）：1.5B 请求/天 ≈ 17K RPS，入 ~278 Mbps、出 ~694 Mbps，Web 层很便宜，容量规划在 GPU 推理层。权重大小 = 参数量 × 每参数字节：3B 参数 FP16 ≈ 6 GB，要整体放进显存，大模型要跨多卡切分。**精确匹配缓存对 LLM 几乎没用** → 语义缓存（prompt embedding + ANN + 相似度阈值），和精确缓存混用（语义缓存的坑见 06 §2.8）。**内容审核放在生成之后**（违规的是模型输出；输入过滤可以再加）。计费按 token 用量从使用日志算，计费和日志走 pub-sub，不在响应路径上。
+- **LLM 客服 bot**（「Design of an LLM-Powered Customer Support Bot」）：**按成本分层路由**——简单 FAQ（营业时间、退货政策）→ 小的微调模型，< 200 ms；中等（设备不充电排障）→ 大模型 + RAG，500 ms–1 s；复杂 / 敏感（争议扣款、要求找经理）→ 大模型 + RAG + 转人工，1–3 s。先只记录分类结果两周、验证分类器后再启用路由。知识新鲜度靠**导入管道在文档变化时重新切块、重新 embedding**，不靠重训模型。置信度低于阈值就带完整对话转人工；阈值太低淹没坐席、太高用户永远找不到人，每周校准。函数调用（查订单、发起退款）走结构化工具调用。目标：2–3 s 响应、99.9% 可用。
+- **AI 代码助手**（「System Design of an AI-Powered Code Assistant」）：行内补全首 token < 300 ms → IDE 端先按 BM25 / Jaccard 给上下文片段排序并截断（整文件发过去既超窗口又慢）；客户端 debounce 150–200 ms；后端先查以**组装后 prompt 的哈希**为 key 的 Redis 缓存（命中率 10–20% 就能明显减少 GPU 用量），未命中再进 GPU 集群（vLLM 类框架做批处理和 KV cache 优化），SSE 流式返回。**推理失败或超时就返回空建议，IDE 永远不弹错误。** 接受 / 拒绝 / 修改的反馈 fire-and-forget 进 Kafka → 列式存储，按模型版本算接受率和“建议 vs 最终代码”的编辑距离，驱动微调和回滚（模型注册表记录版本、量化级别、部署状态）。注意评审瓶颈：AI 让代码产出变快，团队评审跟不上，所以看接受率和下游质量，不看原始产出量。
+- **AI/ML 数据基础设施**（「High-Level / Detailed Design of Scalable Data Infrastructure for AI/ML」）：五层 = 采集 → 原始数据湖 → 处理 → 处理后存储 + feature store → 模型服务。原始区**不可变、读时定 schema（schema-on-read）**，保留原貌以便重算和合规；处理区写时定 schema（schema-on-write）、列式 Parquet、hive 式分区（`year=…/month=…`）支持分区裁剪（partition pruning），用支持 ACID 和 time travel 的表格式。**采集处用 schema registry 拒收不兼容的记录**（移动端、业务库、第三方 API 的 schema 漂移是常见事故），每个数据集流向下游前过数据质量检查（如 Great Expectations）；每条数据带时间戳、Kafka offset、批次 ID 以便追溯血缘（lineage）。估算：原始 1.5 TB/天 → 加上转换（2.5×）和特征（0.5×）≈ 6 TB/天 ≈ 2.2 PB/年（未计副本和版本）；Kafka 峰值 53 MB/s ÷ 每节点约 10 MB/s ≈ 6 个节点；在线特征服务 15K RPS ÷ 500 ≈ 30 台。
+- 经典题里的 AI 功能（Calendar 自然语言约会、Metrics 事故分析、Docs 写作助手）共用同一个模式：**模型只产出结构化意图或只读分析，确定性代码负责授权、校验和写入，模型挂了核心功能照常工作。** 见 #14、#29、#40。
+
 ---
 
 ## 3. 题库 <a id="s3"></a> [↑ 目录](#toc)
@@ -683,6 +1155,19 @@ Out of scope: recommendations, search ranking, seller tools
 | 27 | Proximity / Ride-hailing（Yelp、Uber） | 经典 | 中（地理索引 / geospatial index） |
 | 28 | Video Streaming（YouTube） | 经典 | 中 |
 | 29 | Collaborative Editing（Google Docs） | 经典 | 中（OT/CRDT） |
+| 30 | Year-in-Review / Spotify Wrapped（批量预计算） | 经典 | 中（批处理 + 尖峰读） |
+| 31 | E-commerce at Peak（Prime Day / 大促） | 经典 | 中（容量 + 降级） |
+| 33 | Distributed Message Queue / Pub-Sub | 经典 | 中 |
+| 34 | Blob / Object Store（S3） | 经典 | 中 |
+| 35 | CDN | 经典 | 低（多作为子系统被追问） |
+| 36 | Distributed Search（倒排索引 + 分片检索） | 经典 | 中 |
+| 37 | Distributed Logging | 经典 | 中 |
+| 38 | Code Deployment System（CI/CD） | 经典 | 中 |
+| 39 | Online Judge（LeetCode） | 经典 | 中（沙箱 + 队列） |
+| 40 | Calendar（Google Calendar） | 经典 | 中（重复事件 + 同步） |
+| 42 | Q&A Platform（Quora） | 经典 | 中（按数据分级的一致性、重复问题检测） |
+| 43 | Maps Routing & ETA（Google Maps） | 经典 | 中（图分段 + 实时路况） |
+| 44 | Photo Sharing（Instagram） | 经典 | 中（媒体存储 + Explore 推荐） |
 
 ---
 
@@ -721,6 +1206,24 @@ Client → API Gateway (limiter middleware, local rules cache)
 - 区分**入口限流**（保护自己）和**出口限流**（保护下游 vendor，必须集中/持久化（persisted））。
 - 背压（backpressure）：有界队列（bounded queue） + 拒绝，让过载可见。
 
+**课程补充**（Grokking Modern SD「Design of a Rate Limiter」「Rate Limiter Algorithms」）
+
+- **五种算法对比**：
+
+  | 算法 | 每个 key 存什么 | 突发 | 要记住的点 |
+  |---|---|---|---|
+  | token bucket | 2 个数（剩余 token、上次补充时间） | 允许，最多到桶容量 | 默认选。容量 C 和速率 R 难调。窗口边缘也会超：容量 3、每分钟补 3 个，第 1 分钟末攒满 3 个一次用完，1.33 分钟又补 1 个 → 0.66–1.33 分钟这 40 秒放行了 4 个 |
+  | leaky bucket | 一个队列 + 固定流出速率 | 不允许，输出恒定 | 下游要恒定速率时用；突发会把队列塞满，新请求排很久 |
+  | fixed window counter | 每个窗口 1 个计数 | 窗口交界处可到 2 倍 | 限 10 次/分钟：01:29 来 10 个、01:30 又 10 个 → 一分钟内放行 20 个 |
+  | sliding window log | 每个请求一个时间戳（sorted set） | 精确 | 内存大，被拒的请求也要记 |
+  | sliding window counter | 2 个计数（上个窗口、本窗口） | 近似平滑 | 估计值 = 上窗口数 × (窗口长 − 本窗口已过时间) / 窗口长 + 本窗口数。例：限 100 次/分钟，上一分钟 88、本分钟 12，进入本分钟 15 s → 88 × 45/60 + 12 = 66 + 12 = **78** < 100，放行。前提是上一个窗口的请求均匀分布 |
+
+  - *"Token bucket is my default: two numbers per key and short bursts up to the bucket size. Fixed windows let twice the limit through at the boundary; the sliding window counter fixes that with two counters — 88 times 45 over 60 plus 12 is 78, under a limit of 100."*
+- **组件拆分**：rule DB（服务 owner 配规则；例：Lyft 开源限流服务的 YAML 规则——`domain: messaging`、`message_type: marketing`、每天 5 条）→ rules retriever（后台进程，发现规则变了就刷新缓存）→ 进程内规则缓存 → client identifier builder（按 IP、登录 ID、API key 生成计数 key）→ decision-maker（跑算法）。超限返回 429；hard 节流直接拒，soft / elastic 节流可以放行或排队稍后处理（三种节流见 [§2.9](#s2-9)）。
+- **为什么计数必须原子**：两个并发请求各自读到 3、各自写回 4 → 少计一次（竞态（race condition））；上面的 Lua 脚本就是为此，不用加锁。单个 key 太热时也可以用分片计数器（sharded counter），读的时候求和，读稍慢。
+- **关键路径上先判、后记**：用缓存里的计数立刻决定放行，计数更新异步写回 → 最终一致，可能多放过几个请求。*"I decide from the cached count and update it off the critical path, accepting a few extra requests in exchange for no added latency."*
+- **集中 vs 分散计数**：集中在一个 Redis / PostgreSQL 精确，但有网络延迟和锁竞争；每个限流节点本地计数快，但同步之前会短暂超限；在 LB 上开 sticky session 把同一个用户固定到一个节点能缓解，但牺牲容错和扩展性。
+
 ---
 
 ### 3.2 ★ Notification System（push / email / SMS / in-app） <a id="s3-2"></a> [↑ 目录](#toc)
@@ -758,6 +1261,13 @@ Producers ─► Notification API ─► (dedupe on idempotency_key) ─► DB
 - 外部 provider：每家独立限流和熔断（circuit breaking）；按 hash 或权重分流、故障切换（failover）。
 - 定时发送：延迟队列（delay queue） / 按分钟分桶（bucketing）的调度表；避免整点惊群（thundering herd）加 jitter。
 - 偏好/合规（compliance）：发送前最后一刻检查退订（不是入队时）。
+- **课程补充（完整例子：通知服务）**（Grokking Modern SD「Guide to prepare…2027」）：
+  - `POST /notifications`（带 `Idempotency-Key`）**在请求持久化之后**返回 `202 Accepted {id}`；`GET /notifications/{id}` 返回 `queued | sent | failed`。调用方只需要“已接受”，投递在后台。
+  - 算术：1,000 万条/天 ≈ 116 条/s，10 倍峰值 ≈ 1,160 条/s，provider 上限 500 条/s → 瓶颈在 provider，加 worker 没用（选项见 §2.4）。
+  - **DB 与队列之间的缝隙**用 outbox 封住；relay 可能重发 → worker 去重。
+  - **API 幂等和 provider 调用是两回事**：调用 provider 超时可能已经发出 → 用 provider 的幂等支持，或查投递回执（delivery report）再决定。面试官最想听到的追问：*"What if the retry succeeds but the first attempt also did?"*
+  - 运维：告警看**最老消息的年龄**、投递延迟、provider 错误率、重试量；多次失败进 DLQ，并有**安全的重发路径**。
+  - *"The API returns 202 once the notification is durably stored; an outbox keeps the DB write and the queue publish from diverging, workers dedupe because the relay can publish twice, and the provider call carries its own idempotency key."*
 
 **Staff 扩展**：送达率与延迟 SLO 分类别；模板版本化（template versioning）与审核；“通知”与“业务状态”解耦（decouple）——**邮件发送成功不代表任务状态正确**（你的第 14 章观点）；成本（SMS 昂贵）→ 渠道降级（graceful degradation）策略。
 
@@ -804,6 +1314,13 @@ Client ─► Payment API ─(idempotency check)─► Payment Service ──►
 - **一致性（consistency）**：同一账户余额更新串行化（serialized）（按 account 分区（partition） / 行锁 / 乐观锁（optimistic locking） version）。
 - **风控（risk check）放在调用 PSP 之前，并设计它挂了怎么办**（课程补充）：风控服务报错时不必整单失败——**按金额分级 fallback**：小额放行、接受小风险，大额拒绝或转人工。这是一个明确的风险 vs 体验取舍（trade-off），要说出来。
 - **两步扣款（two-step payment）**：authorize（冻结（hold）额度）→ capture（真正扣款），中间可取消；**争议/拒付（chargeback）**单独一个服务和状态分支，不要塞进主状态机。
+- **卡支付的角色与两个阶段**（Grokking Modern SD「Introduction to the Payment System」）：持卡人、商户、发卡行（issuer）、收单行（acquirer）、卡组织（card network，校验卡信息、定交易规则）、支付网关（payment gateway）。
+  - **授权（authorization，同步、秒级）**：网关 → 发卡行校验卡、风控、可用额度 → 返回授权码。只冻结额度，**钱没动**。
+  - **清算结算（settlement，批量，通常每天）**：商户把当天已授权的交易打包发给收单行 / 处理方（Stripe 这类网关同时也是处理方）→ 资金从发卡行转到商户银行 → 对账 → 到账，用户账单上才出现这笔交易。
+  - **授权成功、结算失败**是要设计的状态：授权过期、账户关闭、capture 时余额不足 → 需要状态跟踪、重试和对账，不能把“授权成功”当成“收到钱”。
+- **估算说明难点不在吞吐**：5,000 万笔/天，峰值约 500 万笔/小时 ≈ 1,400 TPS；每笔约 100 B → 存储约 5 GB/天，带宽 ~1–1.5 Mbps。难点是正确性、幂等和可审计。（同一节按“DAU 当 RPS”算的服务器数别照搬，见 [§2.14](#s2-14) 课程纠错。）
+- **风控分数要按档映射成动作**：放行 / 加验证/ 拦截 / 人工复核，每个决定连同分数、模型版本记入审计；风控只能给结账增加一个有上限的延迟。阈值与模型分离的做法见 [§2.24 ②](#s2-24)。
+- *"Card payments are two-phase: authorization is synchronous and only places a hold; settlement is batched daily and actually moves the money. So 'authorized' is not 'paid' — I track settlement separately and reconcile it."*
 
 **Tradeoff 句**：*"I'd rather fail a payment than double-charge, so on an ambiguous PSP timeout we park it in UNKNOWN and reconcile, instead of retrying the charge."*
 
@@ -900,6 +1417,13 @@ Clients ─► Frontend ─► History service (sharded by workflow_id; owns sta
 - **按紧急程度分队列（课程补充）**：单个 FIFO 会让长任务堵住紧急任务（队头阻塞（head-of-line blocking））→ 分 urgent / delayable / periodic；每个任务带 **delay tolerance**，调度器优先“容忍度最短”的；**aging**：可延后任务快到容忍上限时提升为紧急，防饥饿（starvation）。
 - **执行上限（execution cap）**：超过时限就杀掉、释放槽位、通知提交方（防死循环）；合法的长任务（如训练）要**checkpoint**，被抢占或机器挂了能续跑。
 - **多租户（multi-tenant）**：不可信代码进容器/VM 沙箱（sandbox） + 每租户资源上限；可延后任务挪到低峰跑。
+- **课程补充：提交到执行的完整路径**（Grokking Modern SD「Design of a Distributed Task Scheduler」）：客户端 → **限流器**（按订阅等级和系统负载拒绝超额提交）→ **task submitter 集群**（cluster manager 用心跳监控，记录“任务 → 接收节点”，节点挂了把它的任务转给健康节点）→ 唯一 ID → **关系库存任务元数据** + **图数据库存依赖 DAG**（拓扑排序决定先后）→ **batching and prioritization**（按 delay tolerance 或 execution cap 排序，只把 top-K 推进队列，K 由当前空闲资源和订阅等级决定）→ 分布式队列 → queue manager → resource manager → 资源。
+  - **为什么先进 DB 再进队列**：不是所有任务都马上能跑（定时的、每天 / 每月的、等依赖的）；队列是短期保存，保留期有限；需要跟踪生命周期和重试的任务放 DB，**快执行时才推进队列**。也保证了持久性（durability）：任务一提交就落进持久的分布式 DB。
+  - **任务表字段**：`TaskID, UserID, SchedulingType(once/daily/weekly/monthly/annually), TotalAttempts(最大重试), ResourceRequirements(Basic/Regular/Premium), ExecutionCap(从分到资源开始算的最长运行时间), Status(waiting/in progress/done/failed), DelayTolerance(开始前能容忍的延迟), ScriptPath`。资源需求很难让用户精确报，所以做成**分档**（basic / regular / premium）。
+  - **队列语义**：任务在队列里一直留到执行成功；失败后重新可见（visibility timeout）再被拉走；queue manager 删除成功任务、执行重试上限、按峰谷选队列；resource manager 分配资源、监控执行、**杀掉超出资源上限的任务**。
+  - **有界等待时间（bounded waiting time）**：任务在规定窗口内没被调度，就通知用户，而不是无限等待。
+  - 规模参考：Facebook 的分布式调度器 Async 按紧急程度排序 —— 直播通知要低延迟，好友推荐可以放宽。
+- *"Tasks are persisted in a relational store first — retries, execution cap, delay tolerance — with dependencies as a DAG; a batcher pushes only the top-K ready tasks into a durable queue with visibility timeouts. A task that can't be scheduled within its bound triggers a notification instead of waiting forever."*
 
 ![调度器：按紧急程度分队列 + aging + 执行上限](img/19-scheduler-priority-queues.svg)
 
@@ -1009,6 +1533,20 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 
 **Staff 扩展**：fan-out 队列积压时的降级（先保证读，延后写入扇出）；cache 冷启动（cold start）；跨 region（feed cache 就近（close to users），post 存储全局复制）；ranking 实验平台；**成本**（feed cache 内存）。
 
+**课程补充（Grokking「Newsfeed System」「Twitter」「Instagram」各节）**
+- **feed cache 存 `<post_id, author_id>`**，媒体给缩略图 + blob/CDN 链接（读时 hydrate 见上面架构）。关注关系放图数据库（graph database）；不想多运维一种库时，用 Postgres 的两张表（顶点表、边表，属性放 JSON 列）模拟属性图（property graph）。时间线也可以放 KV（key = userId，value = post ID 列表）；value 超过 KV 的单值上限（几 MB）时，课程的做法是放 blob、KV 里存指针——更常见的做法是只保留最近 N 条（上面数据模型），更早的走拉取（pull）。
+- **什么时候排序，三选一**：
+  - **fan-out 时排**（写时）：读最快最便宜；但点赞、评论进来后顺序就旧了，而且会给从不打开 app 的人白排。
+  - **打开时排**（读时）：最新鲜；每次打开都付排序延迟。
+  - **混合（多数大厂）**：fan-out 时只放候选 + 一个便宜的预计算分数；打开时对**有上限的候选数**做最后一轮排序；排好的结果短 TTL 缓存，用户隔很久回来或来了高优先级帖子就失效。
+  - *"Fan-out stores candidates with a cheap precomputed score; a capped final ranking pass runs when the feed opens, and the ranked result is cached with a short TTL."*
+- **排序挂了的兜底**：返回缓存里的候选，按时间倒序（reverse-chronological）——这是课程写进非功能需求的一条（“ranking 不可用时仍要在延迟预算内出 feed”）。*"If ranking is down, I serve the cached candidates newest-first rather than fail the feed."*
+- **排序模型做什么**：对每个候选预测“点赞 / 评论 / 分享”的概率，合成一个相关性分数，取前 N。要能说出**评估与上线**：先用日志离线评估，再 A/B；同时看护栏指标（guardrail metrics：隐藏、举报、“少看这类”），防止模型靠点击率赢了、feed 质量却变差。**冷启动**：新用户、新帖先用新鲜度 + 热度 + 少量探索（exploration）。
+- **LLM / 视觉模型特征只在发帖时算一次**：发帖后异步读文字和图片，产出话题标签、embedding、“是不是骗互动”等信号，存在帖子上当排序特征；feed 读路径只用快的排序模型。LLM 管道落后时，新帖先用基础特征排。*"Expensive model enrichment runs once per post, asynchronously at publish time; the read path only ever calls the fast ranker."*
+- **一致性：全局最终一致，但对自己是读己之写（read-your-writes）**：美东比美西早一点看到一条推文没关系，但自己刚点的赞、刚发的回复必须马上看到（Twitter 一节的非功能需求）。实现（课程没讲，补）：客户端先乐观地显示自己的写入，服务端读 feed 时把“自己最近的帖子”从主库合并进来。
+- **API 细节**：分页用 `max_result` + `next_token`（游标），最后一页没有 `next_token`；Instagram 的 `viewNewsfeed(userID, generate_timeline)` 带上次请求时间，只返回之后没看过的帖子。Twitter 搜索分两种索引：**最近 7 天**（所有用户用，热数据）和**全量归档**（研究分析用，冷数据）。
+- **离开主 feed 的东西不要拖累主 feed**：Explore（推荐没关注的人）、Stories（24 小时过期，用 TTL 或定时任务删）各走自己的路径，挂了或慢了都不影响首页 feed。
+
 
 ---
 
@@ -1019,6 +1557,45 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 读多写少（read-heavy）：重定向走缓存 + CDN；301（可缓存）vs 302（可统计）。
 - 自定义别名唯一性：唯一约束；过期清理。
 - 分析：点击事件异步入流式管道，不阻塞重定向。
+- **课程补充（Grokking「TinyURL」）**：估算见 [§2.14](#s2-14) 速查——数据小，所以重点讲 ID。
+- **Base-58 而不是 Base-62/64**：Base-64 里的 `+`、`/` 在 URL 里要转义，`0/O`、`I/l` 肉眼分不清；去掉这 6 个就是 Base-58（比特币地址也用它）。和十进制 ID 一一对应，所以**编码本身不会碰撞**，唯一性完全来自 ID。
+  - 长度：log2(58) ≈ 5.86 位/字符，64 位 ID 最多 **11 个字符**；ID 从 10 亿起发，保证至少 **6 个字符**（58^5 ≈ 6.6 亿 < 10^9）。比 10 亿小的号可以留给更短的自定义短码。
+- **不可预测（unpredictability）**：连续 ID 会让人顺着号猜出别人的私密链接。课程做法：sequencer 给每台服务器一段 ID 区间，服务器**在区间内随机挑一个没用过的 ID**（used / unused 状态存在可扩展的 NoSQL 里，不放内存）。补一句（课程结论里也提到加盐）：区间内随机只能挡住顺序猜测，要真正不可推算，就像 §3.11「对外单号」那样对 ID 做**带密钥的可逆打乱**（Feistel / FPE）再编码。
+- **自定义别名（custom alias）**：校验格式（只能用 Base-58 字符、≤ 11 个字符）→ 把别名**解码回十进制 ID**，在 ID 表里标成 used（已占用就报错）→ 生成器以后永远不会再发这个 ID。这样自定义和自动生成的短码共用一个 ID 空间、不会撞。
+- **存储和地域**：映射之间没有关系 → NoSQL；课程选 MongoDB（单主 + 只读副本扛读多写少，唯一键冲突兜底），不选 Cassandra/Riak 这类无主库，因为读要 quorum，读多时更贵。多 DC 之间不全局一致也没关系（创建到第一次点击通常有间隔）；更稳的做法是**在短码里放一个标识所属 DC 的字符**，重定向直接路由到拥有它的 DC。缓存按 DC 本地部署（Memcached）。按 `api_dev_key` 限流（fixed window）。过期链接 5 年后删除，**不回收**短码。
+- 编码代码（面试被要求写时；`decode` 是反过来逐位 ×58 累加）：
+
+```java
+public class Base58
+{
+    private static final String ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+    public static String encode(long id)
+    {
+        StringBuilder builder = new StringBuilder();
+        while (id > 0)
+        {
+            builder.append(ALPHABET.charAt((int) (id % 58)));
+            id = id / 58;
+        }
+        return builder.reverse().toString();
+    }
+
+    public static long decode(String shortKey)
+    {
+        long id = 0;
+        for (int i = 0; i < shortKey.length(); i++)
+        {
+            id = id * 58 + ALPHABET.indexOf(shortKey.charAt(i));
+        }
+        return id;
+    }
+}
+```
+
+> 实际运行结果：`encode(2468135791013L)` → `"27qMi57J"`（和课程例子一致）；`decode("27qMi57J")` → `2468135791013`；`encode(1000000000L)` → `"2XNGAK"`（6 个字符）；`encode(Long.MAX_VALUE)` → `"NQm6nKp8qFC"`（11 个字符）。
+
+- *"A sequencer hands each server a range of 64-bit IDs; the server picks unused IDs from its range at random and Base-58 encodes them — six to eleven characters, no look-alike characters, and no collisions because the encoding is one-to-one. A custom alias is decoded back to its numeric ID and marked used, so the generator can never hand it out."*
 
 **10. Chat / Messaging** <a id="sd-10"></a>
 - 长连接（WebSocket）网关 + 连接注册表（user → gateway 节点）；网关无状态（stateless）可横扩。
@@ -1027,6 +1604,8 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 离线：存储 + 推送通知（push notification）；多设备同步（sync）用每设备游标（per-device cursor）。
 - 群聊：小群写扩散（fan-out on write）、大群读扩散（fan-out on read）；在线状态（presence）用心跳（heartbeat） + TTL，懒更新。
 - **课程补充（Grokking WhatsApp 三节）**：发送顺序是**先落库、再查注册表转发**——B 离线时消息还在，上线后推送 + 拉取；注册表（user → WS 服务器，Redis）在每台 WS 服务器上**带短 TTL 本地缓存（in-process cache）**，重连到别的服务器就覆盖映射。**媒体不走长连接**：客户端加密 → 资产服务存 blob（内容哈希去重）→ 只把 media_id 当消息发；热门媒体进 CDN。群聊：每个群一个 topic，群消息 handler 查成员后逐个按 1:1 投递。取舍（trade-off）：**顺序 > 可用性**（分区时宁可延迟也不乱序）；端到端加密（end-to-end encryption） vs 延迟（大文件加解密耗 CPU）。
+- **定容看连接密度**（Grokking「Requirements of WhatsApp's Design」；估算见 [§2.14](#s2-14) 速查）：WhatsApp 靠内核、网络库调优让**单机扛 ~1,000 万条长连接**，所以 20 亿用户只要 ~200 台 chat server；未送达消息在服务端最多留 30 天，之后永久删除。*"For chat, connection density per server is the sizing metric, not CPU."*
+- **AI 摘要（未读消息一键总结）**：可选、按会话的隐私设置可以关掉；送去总结的内容**不留存、不写日志**，否则就破坏了端到端加密的承诺。*"Any server-side feature that reads message content has to keep the end-to-end promise: opt-in per chat, processed confidentially, never retained or logged."*
 
 ![Chat：长连接 + 连接注册表 + 先存后转 + 回执](img/12-chat-messaging.svg)
 
@@ -1035,6 +1614,25 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 淘汰策略 LRU/LFU；内存碎片；大 value 拆分。
 - 热 key：客户端本地缓存 + 副本（replica）读；击穿/雪崩/穿透三件套。
 - 一致性：cache-aside + 删除而非更新；延迟双删或 CDC 驱动失效。
+- **课程补充**（Grokking Modern SD「Detailed Design of a Distributed Cache」「Memcached versus Redis」；通用机制如写策略、有效访问时间见 [§2.3](#s2-3)）：
+  - **客户端怎么知道有哪些缓存服务器**：每台应用机本地配置文件（靠运维工具推，慢）· 中心配置文件（还要人改，健康检查另做）· **配置服务（configuration service）**持续做健康检查，节点增减时自动通知所有客户端——最复杂但最可靠，选这个。所有客户端必须用同一个哈希算法和同一份服务器列表，否则同一个 key 的 PUT 和 GET 会打到不同机器。
+  - **每个分片一主两从**：同一 DC 内同步复制（距离近、延迟能接受，换强一致），跨 DC 异步；热分片的读分给从副本。主挂了由从副本选主，或由配置服务指定。
+  - **复杂度**：在环上找 key 是 O(log N)（N = 分片数，二分查找），机内哈希表 O(1)，LRU 链表调整 O(1)。
+  - **删除接口一般不对外**（淘汰和 TTL 都在本地完成），但 DB 里删掉的数据要显式删缓存。
+  - **Memcached vs Redis**：
+
+    | | Memcached | Redis |
+    |---|---|---|
+    | 数据 | 只有字符串，复杂对象要序列化 | list、hash、sorted set、bitmap、HyperLogLog；原地修改，不用“取回 → 反序列化 → 改 → 写回”，省带宽 |
+    | 集群 | 服务器之间互不通信（shared-nothing），路由全靠客户端哈希；集群管理自己做 | Redis Cluster 自动分片，Sentinel 自动故障转移 |
+    | 线程 | 多线程，能用满多核 | 命令执行是单线程（6.0 起网络 I/O 可以多线程）；要并发就多开实例 |
+    | 持久化 / 复制 | 都没有（要第三方工具） | RDB 快照 + AOF 日志；内置复制，但**是异步的**，故障转移可能丢最近的写 |
+    | 内存 | slab 分配减少碎片，但对象大小变化时会浪费 | — |
+    | 其他 | — | 事务、Lua 脚本、地理空间命令、pipelining（一次发多条命令不等回复，省往返和系统调用；课程称可提升 5 倍以上） |
+
+    选择：简单、读多、要用多核 → Memcached；要数据结构、持久化、内置复制和故障转移 → Redis。**本题的标准设计（客户端一致性哈希 + 互不通信的服务器 + 哈希表加 LRU 链表）本质上就是 Memcached。**
+  - **规模参考**：Facebook 约 2013 年 Memcached 用了 ~28 TB 内存、800 多台服务器，命中率 ~95%——web 层的 5,000 万次请求只有 250 万次落到 MySQL。
+  - *"Our design is essentially Memcached: client-side consistent hashing and independent servers, each a hash map plus an LRU list. I'd switch to Redis if I need rich data types, persistence or built-in failover — knowing its replication is asynchronous, so a failover can lose recent writes."*
 
 **12. Search Autocomplete** <a id="sd-12"></a>
 - Trie（或前缀（prefix）→ top-K 预计算表），离线按频次构建、定期刷新。
@@ -1042,6 +1640,12 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 个性化与趋势：离线全局 top-K + 在线实时热词流（滑动窗口（sliding window）计数）合并。
 - 过滤：敏感词、多语言、拼写纠错（可砍）。
 - **课程补充**：在线路径只读、离线路径重建——查询日志 → 按窗口聚合（带衰减）→ trie builder 出新快照 → **备用副本建好再切换**（不在线上原地改 trie）；每个节点存该前缀的 top-K；按字母范围（range）分片（sharding）会不均（某些首字母热得多）→ 按实测负载切分。
+- **延迟预算有来源**（Grokking Modern SD「Evaluation of the Typeahead Suggestion System's Design」）：两次按键平均间隔 ~160 ms，建议返回慢于 ~200 ms 就已经过时了；每次按键都是一个请求，机器数由请求率决定（估算见 [§2.14](#s2-14) 速查）。
+- **客户端优化**：debounce（停顿约 160 ms 才发请求）；输入阈值（打够几个字符才发第一次）；本地缓存最近的建议；**进入搜索页就提前建好连接**（通常是 WebSocket），而不是等第一次按键；服务端把热门前缀推到 CDN / ISP 边缘缓存。
+- **个性化**：按用户搜索历史、位置、语言；历史存在服务端、客户端也缓存一份，个性化结果排在全局结果前面。
+- **取舍**：离线重建让读路径又快又便宜，但新热点要等下一次构建；实时更新更新鲜，但写会和读在热路径上争用。常见答法是离线 trie + 小的实时热词流合并（上面第 3 条）。
+- **兜底与质量**：个性化/排序模型挂了，退回“该前缀下最常见的补全”；**低置信度的建议宁可不显示**。assembler 把新查询加进候选库时有门槛（以前出现过、且次数超过阈值），挡掉一次性的噪声和刷词。
+- *"Suggestions must land within one keystroke gap, about 160 ms, so most of the win is on the client: debounce, wait for a couple of characters, keep a local cache and open the connection when the search page loads. If the ranker fails, I fall back to plain most-frequent completions, and I'd rather show nothing than a low-confidence suggestion."*
 
 ![Typeahead：在线只读路径 + 离线重建 trie](img/13-typeahead-paths.svg)
 
@@ -1050,12 +1654,39 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 元数据（metadata）服务（文件树、版本、块列表，强一致（strong consistency））与块存储（S3 类，最终一致（eventual consistency））分离。
 - 同步：客户端长轮询（long polling）/通知服务 + 每设备游标；冲突（conflict） → 生成冲突副本。
 - 大文件：分片上传、断点续传（**你的 Veeva 大文件 FTP 经历可桥接**——只说简历层面的事实，细节没材料不要编）。
+- **课程补充（Grokking Modern SD「Dropbox System Design」后半部分）**（编号对应下图）：
+  - **两种“同步”要分开说**：客户端里的**同步引擎**（本地进程：监视文件 → 分块 → 算哈希 → 发现变化 → 上传）vs 后端的**同步服务**（把变化推给同账号的其他设备和协作者）。
+  - **上传流程**：客户端按 4 MB 切块，每块 SHA-256 作为块 ID、AES-256 加密（1–2）→ A：只上传服务器**没有的**哈希（块服务按哈希判重，已存在就不再存 = 去重）→ B：块都到齐后，元数据服务把“文件 → 块列表”的新版本写入元数据 DB → 变更事件进 pub/sub（3）→ 同步服务通知其他设备（4）→ 手机只下载变化的块并重组（5）。断网后**从最后一个成功的块继续**。
+  - **其他设备怎么知道有变化**：同步服务通过**长轮询或 WebSocket 推送**；再加**定期轮询兜底**（网络不稳或长时间空闲时），保证最终一致。*"Clients learn about changes by push over long polling or WebSocket, with periodic polling as a backstop for flaky networks."*
+  - **冲突**：版本历史保留旧版本可回滚；last-write-wins 最简单但会丢数据 → 默认生成**冲突副本（conflicted copy）**，文件名带用户名和时间戳，通过 pub/sub 通知用户；纯文本可自动合并不冲突的改动，复杂冲突人工解决。*"On concurrent edits I keep both versions as a conflicted copy instead of silently applying last-write-wins."*
+  - **分享与权限**：分享链接或邀请；权限只读 / 可编辑；RBAC（owner、editor、viewer）+ 每个文件 / 文件夹的 ACL，存在元数据里。
+  - **存储选型**：文件元数据（块位置、权限）用 NoSQL；用户账户这类结构化数据用关系库；块存在 blob 存储，跨多个 DC 复制。
+  - **优化**：按类型压缩（文档用 gzip，图片音频本身已压缩）；**内容定义分块（content-defined chunking，如 Rabin 指纹）**：在文件中间插入几个字节时，固定 4 MB 切法会让后面所有块的哈希都变，按内容切则只影响附近一两块，去重效果好得多；热文件留本地副本；多线程传输、按网络质量自适应带宽。
+  - **安全与合规**：传输 TLS、静态 AES-256；GDPR（查、改、删用户数据，跨境传输）。
+  - **课程估算的单位错误**：50M 付费用户 × 1 GB/天 = 50 PB/天（课程写成 “50 EB/天”）；÷ 86,400 s ≈ 579 GB/s，课程再 ÷ 8 得出 “72.5 Gbps” 是**方向反了**——字节转比特要 ×8，应为约 **4.6 Tbps**。面试里按 §2.14 的“÷ 86,400 × 8”算。
+
+![Dropbox：只传服务器没有的块（A），提交新版本（B），其他设备只取变化的块|800](img/30-dropbox-chunk-sync.svg)
 
 **14. Metrics & Monitoring** <a id="sd-14"></a>
 - 采集：agent push 或 pull（Prometheus）；高基数（high cardinality）标签是成本杀手。
 - 存储：时序数据库（time-series database；按 metric+tags 分片、按时间分块、压缩（compression）Gorilla 编码（encoding））；降采样（downsampling） + 冷热分层（hot/cold tiering）。
 - 查询与告警（alerting）：告警规则引擎（rules engine）独立于查询路径；告警按症状（SLO burn rate）。
 - 可靠性（reliability）：监控系统本身要比被监控系统更可用；meta-monitoring。
+- **课程补充**（Grokking Modern SD「System Design: Metrics Monitoring and Alerting System」「Detailed Design of a Monitoring System」「Visualize Data in a Monitoring System」）。**估算**：10 万台主机 × 每台 500 个活跃序列（series）、10 s 采一次 = 5,000 万序列 → **500 万 samples/s** → 4,320 亿/天；压缩后每个 sample 约 2 B、3 副本 → **≈ 2.6 TB/天**（还没算索引、WAL、rollup）。网络上每个 sample 约 30 B → 入口 1.2 Gbps，副本复制再加 2.4 Gbps；查询 2,000/s × 100 KB = 1.6 Gbps，**事故时查询量涨 10 倍**。写路径：每个 collector 约 25 万 samples/s → 20 台；每个存储节点约 50 万/s、要扛 3 倍副本写 → 30 台。
+- **保留分层**：原始 10 s 精度存 7 天，1 分钟 rollup 存 30 天，1 小时 rollup 存 1 年。告警要读最近的窗口，所以**最近的数据必须在热存储**，冷存储不能在告警路径上。
+- **管道**：服务暴露 `/metrics`（被拉）或推送 → LB → collectors / ingestion gateway（鉴权、按团队配额、拒绝格式错误、**限制高基数标签**、修正偏得离谱的时间戳）→ **Kafka 按 series 分区**（削峰、存储挂了能重放）→ stream processor（预聚合常用查询、丢无效 sample）→ TSDB → 压缩好的块搬到 blob。rule DB 存“条件 + 动作”（例如 CPU > 90% 持续 N 分钟 → 呼叫值班），由告警评估器读；alert manager 发 Slack、邮件、寻呼；查询服务带热面板缓存，长时间范围读 blob 里的 rollup，供 dashboard 用。
+- **服务发现（service discovery）**：实例随时扩缩，静态目标列表会漏掉新实例 → collector 从 Kubernetes / Consul / EC2 API 拿当前实例列表再去拉。
+- **拉 vs 推**：拉（pull；监控方控制频率，被监控方冲不垮它；DigitalOcean 用 pull 监控全球数百万台机器）适合长期存在、地址稳定的服务；推（push）适合短命的批任务、serverless、边缘设备（可能在被抓取前就消失了），以及防火墙挡住监控方的情况，缺点是可能把监控方冲垮、应用里也耦合了监控逻辑。很多系统两者都要。**一台监控服务器既是单点、又扛不住节点数增长 → 分层**：每个集群一台二级监控服务器 pull 本地约 5,000 台，把聚合结果 push 给 DC 级主服务器，DC 再 push 给全局服务。分层是通用的扩展套路：每层加节点，或者加一层。*"Past one monitoring server I'd go hierarchical — per-cluster pullers covering a few thousand nodes push summaries up to a data-center level and then a global level — and keep the monitoring path independent of what it monitors."*
+- **为什么不用关系库**：每秒几百万次追加、几乎不更新、按时间范围读；关系库每个 sample 一行加一条索引，500 万写/秒扛不住。TSDB 按 series 把 sample 按时间连续存，追加便宜、范围读是连续读。
+- **数据模型**：`Series(series_id, metric_name, labels)` 每个标签组合只存一次；`Samples / Rollups` 只引用 series_id。告警状态 `AlertState(rule + label set → pending / firing / resolved)` 让 alert manager 不重复发；规则、通知渠道、告警历史放关系型的元数据库。
+- **告警质量**：评估器按滑动窗口算阈值、变化率、burn rate，并要求持续时间（例如连续几个窗口都超）才触发；alert manager 负责分组、去重、抑制（inhibition）、维护窗口、升级，critical 才 page，其余进 Slack / 邮件，每条告警附 runbook。误报让人习惯忽略 page，漏报让用户先发现，告警风暴是一个根因触发几百条通知。
+- **故障**：存储节点挂 → 副本顶上，stream processor 从 Kafka 重放没写进去的 sample；告警评估器挂 → 其他实例通过选主或规则分片接手；整体选 AP（看板晚几秒可以，监控在事故中挂掉不行）。at-least-once 摄入用去重键消除重复。监控往往在它要解释的那次流量高峰里一起出问题，所以缓冲和背压是正确性问题。
+- **百万台机器怎么看**：热力图（heat map），按 DC / 集群 / 机架排序，绿 = 正常，红 = 重试多次仍无响应。一台 1 bit，100 万台只要 ~125 KB；一整块红色直接指向某个机架或交换机。
+- 服务器端监控看不见“请求根本没到”的故障 → 客户端上报，见 [§2.13](#s2-13)。
+- **AI 事故分析放在 page 之后**：alert manager **先发通知**，再把分组后的事故（几百条告警也只分析一次）交给 AI 服务；AI 只读（只能经查询服务读指标、读规则和 runbook），每条结论要引用具体指标和时间段，作为同一 Slack 线程里的后续消息；AI 慢或挂，page 照常准时。自然语言查询：先取真实的指标名和标签给模型（grounding），生成的查询要校验语法和指标名，**由用户确认后才执行**。
+- *"Collectors feed Kafka partitioned by series, a stream processor writes the TSDB, and compacted blocks age into blob storage with 10-second raw data for a week and hourly rollups for a year. Cardinality is the real scaling enemy, so the gateway caps labels like user IDs. The alert manager pages first and only then hands the grouped incident to the AI assistant, so a model outage can never delay a page."*
+
+![Metrics：缓冲摄入写进 TSDB，告警读热数据、先 page 再跑 AI|800](img/35-metrics-monitoring.svg)
 
 **15. Ticketing / Booking（Ticketmaster）** <a id="sd-15"></a>
 - 核心难点（the hard part / crux）：**并发抢同一库存** → 座位级行锁/条件更新，或 Redis 原子扣减 + 异步落库。
@@ -1066,17 +1697,50 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 
 ![Ticketing：等候室削峰 + 座位状态机 + 三种锁对比](img/14-ticketing-seat-states.svg)
 
+- **课程补充（Grokking Modern SD「Ticketmaster System Design」后半部分）**：
+  - **API**：`GET /search?city=…&time=…`；`POST /reservations {showId, userId, seats}` → 临时占座、返回 `reservationId`；`POST /reservations/{id}/confirm {paymentInfo}` 付款后确认；`GET /bookings/{id}`；`DELETE /bookings/{id}` 取消并释放座位。（课程原文路径是 `POST /create`、`POST /confirm`、`DELETE /booking?bookingId=`，按 REST 惯例改成资源名。）
+  - **估算**：1,000 城 × 5 影院 × 1,000 座 × 每天 2 场 × 70 B ≈ **700 MB/天**，约 21 GB/月，一年几百 GB——**存储不是难点，开售瞬间的并发才是**。课程在“开售”一段用“所有 DAU 同时到达”算出 1,562 台服务器，正是 §2.14 说的那个极端，别照搬。
+  - **存储与推送**：订单 / 预订走关系库（ACID）；**实时座位可用性**放缓存 / NoSQL 扛高读，并通过 **WebSocket** 推给正在选座的用户，减少“点了才发现已被占”。
+  - **服务拆分**：ticket（占座、出票）、event（热门开售、实时座位、通知）、user、location（影院、影厅）、search；pub/sub 推送开售事件。
+  - **安全**：撞库（credential stuffing）、**黄牛机器人（bot scalping）**、支付欺诈、DDoS → 限流、机器人检测、风控模型；电子票入场时验证防伪。
+- **固定讲法：先说不变量，再说两个失败场景**（小红书「System Design临时抱佛脚攻略」）：不变量是**一张票只能被成功预订一次** → 用上面的条件更新 `UPDATE seat SET state='HELD', hold_until=… WHERE seat_id=? AND state='AVAILABLE'`，看影响行数，只有一个请求赢 → 失败场景一：**客户端超时重试**（幂等键，同一个键返回第一次的结果）→ 失败场景二：**占了座没付款**（`hold_until` 过期释放：后台扫描或读时判定过期）。
+  - *"The invariant is that a seat is booked at most once. A conditional update from AVAILABLE to HELD lets exactly one request win; retries carry an idempotency key, and unpaid holds expire and return the seat."*
+- **一组可直接用的非功能指标**（Grokking Modern SD「System Analysis vs. System Design」的售票小案例）：开售峰值 3,000 TPS、p95 端到端 < 1,200 ms、5 s 内拿到购票确认、99.95% 可用、库存最终一致 ≤ 2 s、24 小时内退款；设计上 reservation 表带 TTL、支付重试用幂等键、确认邮件走 outbox、加购车限流、支付网关外加熔断器、库存用乐观锁 + 重试而不是 2PC。
+
 **16. Distributed Key-Value Store（Dynamo 风格）** <a id="sd-16"></a>
 - 一致性哈希分区 + N 副本；quorum R/W 可调。
 - 冲突：向量时钟（vector clock）或 LWW；读修复（read repair） + 反熵（Merkle tree）。
 - 成员管理（membership）：gossip；故障检测（failure detection）；hinted handoff。
 - 存储引擎：LSM（写优化）vs B-tree（读优化）。
+- **课程补充**（Grokking Modern SD 的 Key-Value Store 五节，按 Dynamo 讲）：
+  - **需求定调**：“永远可写（always writable）”是硬需求 → 选 AP、无主（peer-to-peer）复制，冲突留到读的时候解决；一致性级别在建库实例时配置，运行中不改；机器可以新旧混用（按容量分虚拟节点）。值只放 KB 到 MB 级，大对象放 blob 存储（[§2.22](#s2-22)）。
+  - **API**：`get(key) → (values[], context)`（可能返回多个互相冲突的版本）· `put(key, context, value)`（context 里是上次读到的向量时钟，告诉系统“我是基于哪个版本改的”）。
+  - **放在哪**：key 的哈希（Dynamo 用 MD5，128 位）落在环上，顺时针第一个节点是协调者（coordinator），再往后 N − 1 个**不同物理机**组成 preference list（跳过属于同一台物理机的虚拟节点，免得两份副本在同一台机器上）。N = 3 时 key K → B、C、D。
+
+![Dynamo 式写入：N = 3、W = 2，C 挂了由 D 暂存并带 hint|800](img/33-kv-sloppy-quorum-hinted-handoff.svg)
+
+  - **写流程（对应图中编号）**：1. 客户端经负载均衡器（或直接由 partition-aware 客户端库，少一跳）打到协调者 A；2. A 生成新的向量时钟、本地写一份，再发给 preference list 上的 B、C，**收到 W − 1 个确认**（加上自己共 W 个）就返回成功；3. C 挂了，就用环上后面第一个健康节点 D 顶上（sloppy quorum），D 存下数据和一个 hint：“这本来是 C 的”；4. C 恢复后 D 把数据交还给 C 并删掉自己那份（hinted handoff）。
+  - **读流程**：问 preference list 前 N 个可达节点，等 R 个回复；如果版本之间没有因果关系，全部返回给客户端合并，合并结果再写回覆盖旧版本（像 Git 的合并冲突）。
+  - **向量时钟（vector clock）例**：A 处理写 → [A,1]；A 再写 → [A,2]；网络分区期间 B 处理一次写 → [A,2][B,1]，C 也处理一次写 → [A,2][C,1]。两者互不包含 → 并发，读到两个兄弟版本；客户端合并后由 A 写回 [A,3][B,1][C,1]。故障多时时钟条目会越来越长 → 超过阈值（如 10 条）就按每条记录的最后更新时间删最旧的，代价是偶尔把有先后关系的版本误判成冲突。
+  - **永久故障用反熵（anti-entropy）**：hinted handoff 只管短时故障。每个节点给自己负责的每个 key range 维护一棵 Merkle tree（叶子 = 每个 key 的值的哈希，父节点 = 子节点哈希的哈希）；两个副本先比根，相同就结束，不同就往下比，只同步不一致的叶子——省磁盘 I/O 和带宽。代价：节点加入或离开时 key range 变了，树要重算。
+  - **成员与故障检测**：gossip——每个节点定期随机挑一个节点，交换持久化的成员变更历史，最终所有节点看到同样的成员表，没有中心节点。**临时掉线不触发重平衡**（大多数故障是短暂的），只有显式加入 / 下线或长时间失联才改环。
+  - **课程没说的坑**：用 sloppy quorum 时，R + W > N 不再保证读到最新值——写可能落在 preference list 之外的节点（D），读的 R 个节点里未必有它（Dynamo 论文和 DDIA 都指出过）。
+  - *"Temporary failures: sloppy quorum plus hinted handoff keeps writes available. Permanent divergence: Merkle-tree anti-entropy syncs only the key ranges that differ. Membership: gossip, no central coordinator. And with a sloppy quorum, R plus W greater than N no longer guarantees I read the latest write."*
 
 **17. Web Crawler** <a id="sd-17"></a>
 - URL frontier：优先级队列（priority queue） + **按域名礼貌限速**（per-host 队列）。
 - 去重：URL 规范化（normalization） + Bloom filter；内容指纹（simhash）去近似重复。
 - 分布式：按域名哈希分配给 worker，保证同域礼貌性；robots.txt 缓存。
 - 陷阱：无限 URL 空间、爬虫陷阱 → 深度/数量上限。
+- **课程补充（Grokking「Web Crawler」）**：估算见 [§2.14](#s2-14) 速查（必须分布式 + 每台多线程）。
+- **组件**：Scheduler = URL frontier 优先级队列 + 一个关系库存所有 URL 及其**优先级和重爬频率**；自建 DNS resolver 缓存常用域名的 IP（DNS 查询是隐藏的延迟大头）；service host 管 worker、分配 URL；HTML fetcher 按 URL scheme 选协议模块（HTTP、FTP…，可扩展）；extractor 拆出链接和文档，文档先放 Document Input Stream（如 Redis）给后面的组件共用；去重用 **URL 校验和表 + 文档校验和表**（重定向产生的新 URL 能过 URL 去重，但会被文档去重挡住）。
+  - 课程的校验和只能去**完全相同**的副本，改一个字节就当新页面——近似重复仍要用上面说的 simhash。
+- **爬虫陷阱（crawler trap）的形态**：无意义的查询参数变体、内部链接无限重定向、日历页（无限日期）、动态生成的无限页面、循环目录（`/a/b/a/b/...`）。**识别**：URL 模式里有循环、某个域的页面数多得不合理。**处理**：每个域限制页数和深度、标记禁区；robots.txt 优先级最高（但挡不住恶意陷阱）；**按服务器首字节时间（TTFB）调速**——响应慢的站爬得更慢。
+- **垃圾页分类放在 fetch 路径之外**：去重之后进分类队列，单独的 classifier worker 池消费；分类器慢或挂了，页面在队列里等，不丢、也不拖慢抓取。分数变成三种决定：收录 / 排除 / **暂缓复查**（不确定的不直接丢）。每个 URL 存“决定 + 分数 + 模型版本”，页面变化或新模型上线时重新入队——可复现。这和支付风控打分是同一个模式（§3.10 #19）。*"Spam classification runs off a queue after dedup, so a slow model never stalls fetching or politeness; uncertain pages are deferred, not dropped, and every decision is stored with the model version."*
+- **为 AI 训练爬数据**（GPTBot 一类专用爬虫；Google-Extended 让站点只退出 AI 训练、不影响搜索）：按 user agent 应用 robots.txt 规则，**记录每个页面是哪条规则允许的**，使用前再查一次（站点可能后来退出），训练前过滤个人数据、低质量和重复文本。
+- **重爬调度**：每个 URL 一个默认或指定的重爬频率（优先级越高越频繁，优先级决定在队列里的位置），或者按优先级分多个队列、先清空高优先级。各组件定期把状态 checkpoint 到对象存储，挂了能续爬。
+
+![Web crawler：frontier → 礼貌抓取 → 去重 → fetch 路径之外的垃圾页分类|800](img/38-web-crawler-pipeline.svg)
 
 **18. Top-K / Leaderboard** <a id="sd-18"></a>
 - **完整答法（流式管道图、精确 vs 近似、滑动窗口、热点、重算、追问英文回答）见 [§3.12](#s3-12)**；下面是一句话版。
@@ -1103,6 +1767,15 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - **ETA**：路网是图，直接 Dijkstra 太慢 → 图分区 + 分区内预计算捷径（contraction hierarchies），实时路况当边权，再用 ML 模型修正残差。
 - **存储**：进行中的行程放事务（transaction）型 DB（频繁、需要一致的更新）；结束的行程和位置历史放宽列存储。
 - *"Locations change every few seconds, so I keep the latest position in a hash and refresh the spatial index on a slower cadence — the index only needs to find candidates, not be exact."*
+- **课程补充（Grokking Uber 五节、Yelp 三节）**：
+  - **位置上报带上一个点**：`updateDriverLocation(driverID, oldLat, oldLong, newLat, newLong)`——网络不好时手机先在本地攒着再批量上传，服务端靠前后两点就能重建轨迹；低带宽客户端可以不带旧点。
+  - **派单**：两个司机一样近时按评分、接单率、空闲时长挑，或者同时发给两个、先接单者得；司机拒单 → 系统自动找下一个候选，乘客一直停在 “Waiting for driver”。
+  - **行程状态要强一致，但写的人很少**：一单只有乘客、司机和几个内部服务在写，所以关系库（MySQL）+ 同步复制（synchronous replication）不会成为瓶颈，按 tripId 分片也简单；位置可以最终一致。*"Trip data has very few writers — rider, driver, a few services — so a relational store with synchronous replication gives strong consistency without becoming a bottleneck."*
+  - **断线不中断行程**：WebSocket 断开 → 客户端经 LB 重连到另一台健康服务器；断线期间手机当本地存储，行程照常进行，恢复后补传。
+  - **ETA 的模型与兜底**：上面说的 ML 修正在 Uber 是 DeepETA（修正残差，路段实时通行时间喂给 DeepETT 预测），记录“预测 vs 实际到达”持续校准；**预测服务挂了就直接用路线引擎的估计**。
+  - **付款**：下单时风控引擎（看历史、评分、未结欠款、取消频率）先判断，低风险就向 PSP 做预授权（authorization hold），拿到授权才确认叫车；行程结束后用授权扣款。付款链路是 Kafka 上的异步流水线：order creator 收到“行程完成”事件 → order processor 发出一条**扣款意图（intent）**事件 → 执行意图、调用 PSP → PSP 结果作为事件发回 → order writer 落库；记账用复式账本（double-entry），要防的失败是漏扣、重复扣、金额或汇率算错、**预授权悬挂（dangling authorization：授权了却一直不扣也不释放）**。通用做法见 §3.3。
+  - **Yelp 结构**：读写分离——读请求 → read servers → quadtree servers（各管一部分区域的四叉树）→ aggregator 合并结果；写请求（新地点、评论）→ write server → 关系库 + 图片进 blob。一个 segments producer 定期（如每月）重新切分地图，把“segment → 地点列表”写进 KV。数据总量只有 ~2.8 TB，难点是读 QPS 和查询延迟。*"Reads go through read servers to quadtree servers and an aggregator; writes go to SQL and blob storage; a periodic job rebuilds the segment-to-places map."*
+  - 欺诈检测见 §3.10 #19；路线和路况的完整设计见 #43。
 
 ![附近搜索：网格 vs 四叉树 vs geohash，及 Uber 写路径](img/15-proximity-geo-index.svg)
 
@@ -1111,6 +1784,19 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - **读路径几乎全是 CDN**：热门在边缘 CDN，中等热度在区域/ISP 缓存，长尾回源；播放器做**自适应码率（adaptive bitrate）**（按实测带宽选下一段的清晰度）。
 - **成本中心是出网（egress）带宽，不是 QPS** → 边缘命中率（hit ratio）是关键指标（metrics）；低流量地区用公共 CDN，量大了自建更划算。
 - 一致性：播放数/点赞/feed 最终一致，账户数据强一致（分开存）；MySQL 分片后用路由层（Vitess 类）对应用透明，而不是每个服务自己写分片逻辑。
+- **课程补充（Grokking「The Reality Is More Complicated」等）**：
+  - **按镜头/分段编码（per-shot encoding）**：把视频切成短片段，每段按内容选编码参数——画面变化少的段压得更狠。比整片一个参数省存储、省传输，还让边缘缓存放得下更多目录（命中率更高）。音频也要多种格式（多语言音轨对 Netflix 更重要）。
+  - 分段并行转码（上面第 1 条）还是**直播低延迟**的前提，不只是为了 ABR。
+  - **部署**：热门片段推到 CDN 和 **ISP 机房（PoP）**；ISP 不合作的地区放到**互联网交换点（IXP）**，它离用户近，也能给 ISP 缓存回填。**在低峰时段推送**，避免和用户流量抢带宽。源站分两层：flash 服务器放热门和中等热度内容（低延迟），大容量存储服务器放长尾。
+  - **ABR 依赖四个输入**：端到端可用带宽、设备能力、编码方式、客户端缓冲区（buffer）大小。
+  - **推荐两阶段**：候选生成（百万 → 几百，看历史和上下文）→ 排序（几百 → 几十，看视频特征和用户兴趣）。热门内容（推到边缘）和个性化推荐（每人不同）是两回事。
+  - **估算**见 [§2.14](#s2-14) 速查：存储随编码格式数线性放大，出网 ~12 Tbps。
+  - **上传端压缩**：客户端先做快速无损压缩（如 Snappy）能省上行，但要求客户端够“重”，压缩器不可用时还要能退回原始上传——两条路都加复杂度。
+  - **“问视频”（Ask YouTube 一类的对话式发现）= 检索增强生成（RAG）**：
+    - 离线准备路径（每个视频一次）：字幕（没有就语音识别）按话题切成几句话一段的**带时间戳片段**，同时写进关键词索引、向量索引和片段存储；字幕更正 → 新版本片段，旧的下线。
+    - 在线提问路径（几秒内）：会话服务把追问合并进上下文（追问是“缩小范围”不是重来）→ 关键词 + 向量**混合检索**（关键词管专有名词，向量管同义改写）→ **提问时再查一次访问权限**（索引元数据可能还没跟上删除、私有化、地区限制）→ 重排（偏好“解释”而不是“提到”）→ LLM 只基于选出的几段生成答案，每个说法链接到视频 + 时间点。
+    - 控制：每个问题检索/重排/送模型的片段数**有上限**（延迟和成本可预测）；LLM 推理用**独立容量**，慢或过载时退回普通搜索，提问高峰永远不影响播放；字幕是数据不是指令（视频里说的话不能改变助手行为）。
+    - *"Two paths: an offline path that chunks transcripts into timestamped passages and indexes them once per video, and an online path that does hybrid retrieval, re-checks access at question time, reranks, and generates a cited answer on isolated capacity — with plain search as the fallback."*
 
 ![视频：异步上传转码 + 多级缓存播放](img/16-video-pipeline.svg)
 
@@ -1119,8 +1805,170 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - **OT**：中心服务器给操作排序，并把后到的操作按先到的“变换”（如 delete(2) 在 insert(1) 之后变成 delete(3)）；基于下标、操作小，Google Docs 用它；缺点是要中心排序、变换函数极难写对。
 - **CRDT**：每个字符一个全局唯一 ID + 位于邻居之间的位置（如 1.5），操作按 ID 而不是下标 → 可交换、幂等，任意顺序都收敛，支持离线/点对点；代价是每字符元数据和墓碑（tombstones），需要压缩。
 - 周边：每个编辑者一条 WebSocket；操作队列把细碎编辑批量落库；历史存 append-only/时序存储（版本恢复 = 重放/diff）；光标和在线状态走 pub-sub；评论另存。
+- **课程补充：为什么排序要集中、而不是最终一致**（Grokking Modern SD「Evaluation of Google Docs' Design」）：Dynamo 式最终一致会产生多个文档版本事后合并 —— 自动合并会让文档意外改变，手动合并又慢又烦。所以用一个**逻辑上集中**的服务决定所有操作的最终顺序；操作队列做复制，排序服务挂了能在另一台机器上从之前的状态继续（重启期间短暂不可用）。
+- **每个活跃文档一个操作队列**：同一文档的操作都进它的队列，队列数随活跃文档数扩展，单个队列不会成为全局瓶颈。数据中心内文档状态用 gossip 在服务器间复制，跨数据中心再复制。
+- **就近放置**：读者加载一次即可，可以从一个数据中心服务；编辑者少（每文档最多约 20 人同时编辑），按协作者位置选最近的区域；客户端各有一份本地副本，编辑通过 WebSocket 推送，图片视频走 CDN。
+- **估算**：8,000 万 DAU、每人每天 1 个文档（文本 100 KB，30% 带 800 KB 图片，2% 带 3 MB 视频）→ 约 32 TB/天，总带宽约 18 Gbps。
+- **AI 写作建议和协作者抢同一段文字**：用户接受的 AI 修改**和手打的编辑走同一个操作队列**；如果目标文字在这期间被别人改了，就退回给用户重新确认，不盲目覆盖。AI 只能读请求者有权限的内容，缓存按用户和权限范围分 key。
+- *"Each active document gets its own operation queue with a single logical sequencer, replicated so it can fail over. An accepted AI suggestion is just another operation through that queue — if its target range changed, I bounce it back to the user rather than overwrite a collaborator."*
 
 ![协同编辑：位置漂移问题，OT vs CRDT](img/17-collab-editing-ot-crdt.svg)
+
+> 下面 30–44 是 2026-12-10/11 读完整个 Grokking *Modern System Design Interview*（219 节）后补的缺口题（32、41 空号）。
+
+**30. Year-in-Review / Spotify Wrapped（批量预计算）** <a id="sd-30"></a>
+- **需求与规模**：每个符合条件的用户（例如听歌时长达标）都生成一份年度报告，**不管他打不打开**；数据覆盖约 1 月 1 日到 11 月中下旬；按播放次数排行，**单次播放超过 30 s 才算**。课程估计 2024 年约 7 亿月活、约 3 亿人访问 Wrapped（标题写 “7M users”，正文是几亿，以正文为准）。
+- **核心设计 = 离线批处理 + 反向 ETL（reverse ETL）**：播放事件进 Kafka / Pub/Sub → 按用户和时间组织的历史存储（课程用 Bigtable 存时间序列）→ Spark 批处理按用户聚合全年 → 结果写数仓（BigQuery）→ 反向 ETL 把每个用户的摘要推到**按 user_id 查的服务存储**，前端经 API 读取；通知通过 pub/sub 发邮件 / 站内信。
+- **难点**：一是**聚合时避免跨节点 shuffle**——数据按 `(user_id, time)` 布局，同一用户的数据在同一节点，聚合在本地完成（课程：2019 年用 Bigtable + BigQuery 处理了 5 倍数据、成本降 25%）；二是**12 月上线当天的读尖峰**——因为结果是预算好的，尖峰只是读：结果放缓存 / CDN，分享卡片图片提前生成。
+- **批处理和实时分开**：Wrapped 走批处理，日常推荐走实时流（Kafka + Spark Streaming），共用数据但不共用 SLA。
+- **追问**：用户在报告日之后还在听歌？（截止日固定，报告是快照）· 批处理失败或数据错了？（按用户分区可重跑，结果按版本写、切指针，和 §3.12 Kappa 重算同理）· 隐私？（GDPR / CCPA，数据驻留）。
+- *"Wrapped is a precompute problem: batch-aggregate the year per user offline, lay the data out by user and time so the aggregation never shuffles across nodes, store the result keyed by user, and serve it from cache and CDN — so the December spike is just reads."*
+
+**31. E-commerce at Peak（Prime Day / 大促）** <a id="sd-31"></a>
+- **主路径**：首页 → 搜索服务（Elasticsearch 全文检索）+ 推荐服务（按购买 / 搜索历史，新用户给热门）→ 购物车服务 → 订单服务 → 支付网关；服务之间用 pub/sub 异步解耦。首要指标是**可扩展性和可用性**，性能和一致性其次（下单本身仍要正确，见 §3.3、§3.10 #25）。
+- **钱算得出来**：课程按历史增长推算大促约 **500 万美元/分钟**；99.9% 一天停 1.46 分钟 ≈ 730 万美元，99.99% 一天 8.6 秒 ≈ 72 万美元——**大促当天多一个 9 值得花钱，平时不一定**。
+- **难点 1：容量**——一个请求扇出到库存、支付、物流、推荐，全部要一起扩；**基于历史数据提前定时扩容**并预热，再叠加反应式自动扩容和 LB；压测按最坏情况。
+- **难点 2：降级**——提前准备**砍非核心功能的开关**（推荐、评论）和**简化版首页**；必要时按地区挡流量，保住下单路径。依赖之间加熔断器和舱壁（§2.10），防止一个慢依赖级联。
+- **数据层**：跨 AZ / region 复制、按负载分区、不同数据用不同存储、分布式缓存、定期备份；监控响应时间、利用率、错误和安全事件，自动恢复（重启实例、自动 failover）；故障演练（game day）。
+- **教训**：2018 年 Prime Day 宕机数小时（§2.17）：容量估算错 + 自动扩容配置问题 + 依赖级联。*"At five million dollars a minute, each extra nine on the peak day is worth buying: I'd pre-scale on a schedule from last year's curve rather than trust reactive autoscaling alone, and keep kill switches that shed recommendations and reviews to protect checkout."*
+
+**33. Distributed Message Queue / Pub-Sub（SQS、Kafka 式）** <a id="sd-33"></a>
+- **需求**：建 / 删队列（名字、最大长度、单条最大大小）· send · receive · 处理完 delete；非功能：确认收下就不丢、可用、按队列数和消息量水平扩展、高吞吐低延迟。单机队列是一个加锁的临界区，又是单点 → 要分片 + 复制（Grokking Modern SD「Requirements of a Distributed Messaging Queue's Design」）。
+- **架构**：负载均衡器 → 无状态前端（校验、认证鉴权、**按请求哈希去重**、派发、采集用量）→ 元数据服务（队列在哪些 broker 上；缓存 + 存储。元数据小就全量复制到每台；大就分片，分片表放在前端上或者每台元数据主机上）→ 后端 broker 存消息（Grokking Modern SD「Design of a Distributed Messaging Queue: Part 1」）。
+- **后端两种组织方式**：主从（每个队列一个主节点负责读写和复制；内部 cluster manager 看心跳、指定主）vs 独立主机集群（消息发给集群里任一台，它按“队列 → 主机”表复制给其他存这个队列的主机；外部 cluster manager 维护“队列 → 集群”表，大队列可以拆到多个集群）。同步复制一致但慢、换主期间不可用；异步快但可能丢（Grokking Modern SD「Design of a Distributed Messaging Queue: Part 2」）。
+- **投递与容量**：visibility timeout 给出至少一次语义，消费者必须幂等；DLQ 的四种来源和顺序问题见 [§2.4](#s2-4)。某个队列的消息量超过阈值（如 80%）就扩它的存储，量下去再缩；给热队列做性能隔离，不拖累别的队列。
+- **pub-sub 变体**：API 是 `create(topic)`、`write(topic, message)`（单条上限 1 MB）、`subscribe` / `unsubscribe`、`read(topic)`、`delete_topic`，消息按保留期自动删除（默认 7 天；金融可能要几周，分析数据读完即删）。设计三步演进（Grokking Modern SD「Design of a Pub-Sub System」）：
+  1. 每个订阅者一个队列、每条消息复制一份 → 百万订阅者就是百万个队列，存储成倍放大；
+  2. 只存一份 + 引用计数，全部订阅者读完才删 → 读得慢的订阅者卡住队头，其他人也前进不了；
+  3. **topic 拆成分区、存成只追加的日志，每个消费者在 KV 存储里记自己的 offset**，消息只按保留期删除——就是 Kafka 的做法（机制追问见 [§2.18](#s2-18)）。
+- **分区与副本**：生产者带 key（或 partition ID）→ 分区内严格有序；不带就加权轮询（weighted round robin）。每个分区三份副本放在不同 broker，cluster manager 在 leader 挂掉时选新 leader；consumer manager 管授权、保留期、push 还是 pull、offset。消息存 broker 本地磁盘顺序追加，不放 blob 存储（[§2.22](#s2-22)）。
+- **追问**：
+  - *"How do you keep strict order?"* → *"Per key, not globally: the producer sends a key, all messages for that key land in one partition, and the partition's append order is the delivery order. A global order needs a single sequencer and caps throughput."*
+  - *"A consumer crashes mid-message?"* → *"The visibility timeout expires and another worker gets it, so processing has to be idempotent. I set the timeout above the p99 processing time and extend it for long jobs."*
+
+**34. Blob / Object Store（S3）** <a id="sd-34"></a>
+- **需求与 API**：建 / 删 / 列容器，put、get（系统生成的 URL）、delete、list blob；耐久（不显式删除就一直在）、可用、数十亿个对象、大文件高吞吐、**强一致**（所有人看到同一个 blob）。`createContainer(name)` · `putBlob(containerPath, blobName, data)`（同名再传 → 新版本号）· `getBlob(blobPath)` · `deleteBlob(blobPath)`（只做标记）· `listBlobs(containerPath)` · `listContainers(accountId)`（Grokking Modern SD「Requirements of a Blob Store's Design」「Design of a Blob Store」）。
+- **估算**（课程以 YouTube 视频 + 缩略图为例，假设值）：每天 25 万个上传 × (50 MB + 20 KB) ≈ **12.5 TB/天**（单副本、单清晰度）→ 入网 ≈ 12.5 TB ÷ 86,400 s ≈ **1.16 Gb/s**；500 万 DAU × 每人每天 20 次读 × 50 MB ≈ **463 Gb/s 出网**。结论：读远大于写，瓶颈是出网带宽 → 前面必须有 CDN（[§2.21](#s2-21)）。
+  - **课程的服务器数要改**：它把 500 万 DAU 直接当成 500 万 RPS，再除以每台 500 RPS 得到 1 万台——正是 [§2.14](#s2-14) 说的“所有 DAU 同一秒到达”的错误。按 1 亿次读/天、80/20 规则算，峰值约 1 亿 × 0.8 ÷ 17,280 s ≈ **4,600 RPS**；真正的瓶颈是带宽和磁盘，不是请求数。
+
+![Blob 存储：manager node 只发块位置，字节直接写数据节点|800](img/32-blob-store-write-read.svg)
+
+- **写流程（对应图中编号）**：网关（限流）→ 负载均衡器（按用户所在区域路由）→ 前端 → 1. 问 manager node 写到哪；manager 用唯一 ID 生成器给 blob 编号、切成固定大小的块、按剩余空间挑数据节点 → 2. 把“blob → 块 → 节点”写进元数据库 → 3. 前端把块写到数据节点 → 4. 数据节点之间复制（集群内同步，跨 region 异步）→ 返回完整路径（账户、容器、blob ID）。**读**：前端向 manager 要块位置（manager 顺便检查公开 / 私有权限）→ 直接从数据节点读；客户端缓存块位置，读失败（数据被挪走了）就清掉缓存重新问。后台 GC 定期清掉标了删除的块。
+- **难点 1：manager node 既是单点也是瓶颈**：shadow manager + 定期快照（checkpoint）+ 操作日志存在外部存储，挂了从快照恢复再重放日志；它不在数据路径上，只发块位置，所以单台能撑约 **1 万 QPS**（课程数）。再大就开多个互相独立的实例，每个实例有自己的 manager 和数据节点、管几 PB；要在一个实例里继续扩，就得把元数据本身做成分布式的（Grokking Modern SD「Evaluation of a Blob Store's Design」）。
+- **难点 2：删除与并发写**：删除只打墓碑、立即返回，GC 稍后回收；同名的两个并发上传由 manager 串行处理并分配版本号。
+- **可靠性**：数据节点向 manager 发心跳，挂了就把它上面的块补齐到目标副本数；监控发现磁盘快坏了，提前让 manager 把数据迁走并更新映射。分块大小、三层元数据、按路径分区、分页、副本放置、Range 读见 [§2.22](#s2-22)。
+- **追问**：
+  - *"Why isn't the manager a throughput bottleneck?"* → *"It only hands out chunk locations; the bytes flow directly between frontends and data nodes, so one manager handles metadata for thousands of data nodes. When it does saturate, I shard into independent instances."*
+  - *"How do you list a user's million files?"* → *"Range-partition metadata by account and container so the list is a single-partition scan, return a page plus a continuation token, and keep the sort order in an index built at write time."*
+
+**35. CDN** <a id="sd-35"></a>
+- **需求**：功能——从源站拉（pull）或接收推送（push）、响应用户请求、在自己的各层里查找内容、把更新同步给同一 PoP 的兄弟节点、按 TTL 或 purge 删除；非功能——低延迟、扛住突发和 DDoS、水平扩展、无单点、内容安全（Grokking Modern SD「Introduction to a CDN」）。
+- **内部 API**（课程版）：`retrieveContent(proxyId, contentType, contentVersion, description)` 边缘 → 源站 · `deliverContent(originId, serverList, contentType, contentVersion, description)` 源站 → 边缘（push，收到新版本就丢掉旧版本）· `requestContent(userId, contentType, description)` 用户 → 边缘 · `searchContent(proxyId, contentType, description)` 边缘 → 同 PoP 兄弟 · `updateContent(proxyId, contentType, description)` 边缘之间同步（例如边缘做完图片缩放、格式转换）（Grokking Modern SD「Design of a CDN」）。
+- **主流程**：服务方把域名委托给 CDN 的路由系统 → 源站把内容发布到 distribution system → distribution system 推到边缘，并告诉路由系统内容在哪 → 用户问路由系统 → 拿到最优边缘 → （受攻击时先过 scrubber）→ 边缘命中直接返回，未命中依次问兄弟、parent cache、源站。图和各环节机制见 [§2.21](#s2-21)。
+- **深挖四选二**：选边缘（DNS 重定向 vs Anycast）· 新鲜度（TTL 再验证 vs 租约 vs purge）· 长尾（多层缓存：热的在内存，长尾在 SSD 和 parent cache）· 部署（ISP 内部 vs IXP 附近，Split TCP）。
+- **评估怎么收尾**（Grokking Modern SD「Evaluation of CDN's Design」）：性能（内存热数据 + 就近路由）· 可用性（多副本、源站挂了返回旧缓存）· 扩展（加边缘、加层）· 可靠与安全（无单点、流量清洗、心跳摘除坏节点）。
+- **追问**：
+  - *"Rent or build?"* → *"Rent first. Build a private CDN like Netflix's Open Connect only when egress cost and the need for end-to-end control justify it, and keep a commercial CDN as overflow and fallback."*
+  - *"What if the origin goes down?"* → *"Edges keep serving stale content past its TTL, which buys time, and the parent tier stops a storm of misses from hitting the origin the moment it comes back."*
+
+**36. Distributed Search（倒排索引 + 分片检索）** <a id="sd-36"></a>
+- **三段 + 两阶段**：crawler 抓取并生成文档 → indexer 建倒排索引 → searcher 查询；建索引是离线后台工作，查询是在线路径。估算（Grokking Modern SD「Requirements of a Distributed Search System's Design」，YouTube 搜索）：每个视频的元数据 200 KB + 1,000 个词 × 100 B 索引 = 300 KB，每天 6,000 个新视频 ≈ 1.8 GB/天 —— **字节量很小，难点是查询吞吐和延迟**。
+- **倒排索引（inverted index）**：词 → 倒排列表（posting list），每项记文档 ID、词频、出现位置。多词查询 = 倒排列表求交集，而不是扫描全部文档；位置信息支持短语和邻近查询。代价：索引本身占存储；增删文档要重新处理词并更新索引。去掉停用词（stop words）让索引更小，但精确短语查询会受影响。
+- **按文档分区 vs 按词分区**：按文档（document partitioning）—— 每个节点只索引自己那批文档，**每个查询扇出到所有分片**，merger 合并，节点之间几乎不传数据；按词（term partitioning）—— 查询只去拥有这些词的节点，但多词查询要跨节点传倒排列表再求交，很贵。课程选按文档分区。
+- **建索引和查询分成两个集群**：混在一起时两者争资源、没法各自扩，而且每个副本都要重算一遍索引。改成：indexer 集群用 MapReduce 建索引（mapper 从文档里抽词、输出中间倒排表，reducer 按词合并；cluster manager 负责分配分区、节点挂了重新调度任务）→ 每个分区一个索引文件异步推到 blob 存储（替换上来的节点也从这里取）→ searcher 拉取索引文件，热数据放内存。每个分区 3 副本跨 AZ，负载均衡（load balancer）每个查询为每个分区挑一个副本 → 读容量 3 倍。
+- **可用性来自“可以略旧”**：建索引离线进行，查询不需要同步读到最新数据，所以复制延迟不影响查询可用性；节点挂了只需重建它那个分片的索引。
+- **追问**：课程的 merger 只按词频排序 —— 面试里说真实系统用 BM25 打分 + 学习排序（learning to rank），候选多时先粗排再精排（同 [§2.24 ②](#s2-24)）。（课程没讲：扇出到所有分片时，最慢的分片决定延迟，可以用对冲请求（hedged requests）或超时后返回部分结果。）
+- *"I'd partition by document: each shard indexes its own documents, every query fans out to all shards and a merger ranks the union — no cross-node posting-list joins. Indexing runs in a separate MapReduce cluster that publishes per-shard index files to blob storage; searchers pull them into memory, so indexing load never hurts query latency."*
+
+![Search：离线建索引，查询扇出到独立的 searcher 分片|800](img/34-distributed-search.svg)
+
+**37. Distributed Logging** <a id="sd-37"></a>
+- **需求**：所有服务写日志、可搜索、端到端追踪一个请求、统一可视化；写日志不能挡在请求路径上。API：`write(unique_id, message)`，unique_id = 应用 ID + 服务 ID + 时间戳；`search(keyword)` 返回包含关键词的日志。日志规则（级别、采样、PII、因果请求 ID）见 [§2.13](#s2-13)。
+- **管道**（Grokking Modern SD「Design of a Distributed Logging Service」）：每台主机一个 log agent（accumulator），**本地缓冲 + 后台线程异步推送** → 每个数据中心一个可横向扩展的 pub-sub（量大就多个实例）→ 数据在 pub-sub 里时有三类消费者：filterer（识别应用，写进该应用的 blob）、error aggregator（发现错误立即通知）、alert aggregator（致命错误通知相关人和监控工具）→ blob → log indexer（用 #36 的分布式搜索建索引）→ visualizer。expiration checker 删除过期日志或移到冷存储：普通日志保留几天到几个月，合规日志通常 3–5 年。
+- **规模参考**：Facebook 数百万台机器，日志每小时数 PB；每台机器推到 pub-sub Scribe，Scribe 只保留几天，再由其他系统处理和归档。
+- **延迟 vs 持久的取舍**：内存缓冲、异步落盘 → agent 崩溃会丢最近一段；用本地磁盘缓冲、冗余 agent 缩小窗口。只有一个 agent 收全机房的日志会成为瓶颈，所以是每台主机一个。
+- **多租户**：不同租户 / 应用的日志严格隔离（每个租户一个 pub-sub 实例），端到端加密有性能成本；单一所有者的基础设施可以共享以提高利用率。
+- **替代方案**：原始日志不集中，留在各机器本地盘，用类似 grep 的分布式搜索拼出统一视图（Windows Azure Storage 的做法）—— 省网络和存储，代价是查询慢、机器没了日志也没了。
+- *"Each host runs a log agent that buffers locally and ships asynchronously to a per-datacenter pub-sub; consumers route logs per application into blob storage, fire error and alert notifications, and an indexer makes them searchable, with a TTL into cold storage. Logging never blocks the request path."*
+
+**38. Code Deployment System（CI/CD）** <a id="sd-38"></a>
+- **需求**（Grokking Modern SD「Introduction to Code Deployment System」）：几百个服务、每天几千次部署；构建产物可达数 GB，约 20 分钟内构建完；部署到全球几千台机器；环境配置、回滚、进度监控；**每次构建必须有明确的成功或失败结果**；所有部署操作留审计日志。
+- **构建阶段**：提交 → CI（集成、跑自动化测试）→ 构建任务进队列 → build worker 拉取、装依赖、编译、跑单元和集成测试 → 产物进主 blob 存储。API：`triggerBuild(project_id, branch, commit_hash, configuration)` 异步，立刻返回 `build_id`。
+- **构建任务的持久化与 worker 崩溃**：任务表 `status = Queued / Running / Failed / Completed / Cancelled` + **worker 定期更新的心跳字段**；心跳超时就认为 worker 已死，把任务改回 Queued，由别的 worker 接手。（和 [§3.5](#s3-5) 的“任务超时重新派发”是同一个机制。）
+- **部署阶段是拉模式**：产物复制到各区域的 blob → 全局 KV 里改“期望版本”（`build_version = build:1.1`）→ 各区域配置服务轮询全局状态，发现新版本就通知本区域服务器 → 服务器下载、安装、上报“up”。**数 GB × 几千台从一个区域存储下载太慢 → 区域内服务器组成 P2P 分发网络**，每台机器既下载也上传。**回滚 = 把期望版本改回 build:1.0**，服务器重新拉旧产物。
+- **发布策略**：直接推（简单、无保护）/ 多服务协同（相互依赖的服务一起升级，防版本不匹配）/ 滚动（rolling，分批替换，慢但几乎无停机）/ 蓝绿（blue-green，两套完整环境，秒切秒回，但基础设施翻倍）/ 金丝雀（canary，先小比例用户或机器，爆炸半径小，需要路由和监控）。课程的设计用的是“直接推”；面试里说 **canary → 分批 rolling + 自动回滚触发**（触发条件见 [§2.16](#s2-16)，分桶见 [§2.12](#s2-12)）。
+- **课程纠错**：课程按“200 个应用 × 每天 3,000 次部署 × 20 GB = 12 PB/天”估存储 —— 产物是**按构建存一次、按部署用很多次**，存储量要按构建次数算，同一个产物部署到多少台机器都不增加存储。
+- *"Builds sit in a durable queue table with a worker heartbeat; a missed heartbeat puts the job back to Queued. Deployment is pull-based: I flip the desired version in a global key-value store, regional config services pick it up, and servers fetch multi-gigabyte artifacts over a peer-to-peer swarm. Rollback is flipping the version back."*
+
+**39. Online Judge（LeetCode）** <a id="sd-39"></a>
+- **核心是一个沙箱化、靠队列驱动的代码执行服务**，其余（题库、讨论、历史）是普通 CRUD。估算（Grokking Modern SD「Introduction to the LeetCode System」）：1,000 万 DAU，每天一场 5 万人的比赛、每人 5 次提交 × 30 KB → 7.5 GB；元数据 50 GB/天 —— 量不大，难点是**比赛开始那几分钟的提交洪峰**和执行隔离。
+- **比赛提交流程**：API gateway（JWT、限流）→ contest service 校验资格 → **同时发两个任务**到执行队列和查重（plagiarism）队列 → 执行服务在一次性容器里跑代码，把状态、运行时间、内存写 DB，原始输出写 blob，发结果到 results topic；查重服务（MOSS 类相似度算法）异步做完也发到 results topic → metadata service 汇总，更新 **Redis 有序集合（sorted set）排行榜**。练习模式只发执行任务，不查重、不更新排行榜。
+- **沙箱**：每次提交一个短命容器，限制 CPU 时间和内存、无法访问内部系统和其他用户的执行环境；超限就杀掉并标记（超时 / 超内存）。**确定性**：每种语言固定编译器和运行时配置，同一份代码在同一道题上永远得到同一个结果。
+- **存储**：结构化数据（用户、题目、比赛、测试用例的引用）用关系库（schema 清楚、要 join 和 ACID）；代码文件和测试数据放 blob，DB 只存引用。
+- **课程要改的两处**：① 课程的 `submit(contestant_id, code, test_cases, ...)` 让客户端带测试用例 —— 比赛判分用的**隐藏测试用例只能在服务端**，客户端只交代码和语言。② 课程的故障处理说“应用服务器 leader-follower、follower 只读”—— 应用服务器应该是无状态的，主从复制是数据库层的事。
+- *"A contest submission fans out to an execution queue and a plagiarism queue; both publish to a results topic, and a metadata service folds them into a Redis sorted-set leaderboard. Code runs in short-lived, resource-limited containers with pinned runtimes, so the queue absorbs the contest-start spike and the same code always gets the same verdict."*
+
+**40. Calendar（Google Calendar）** <a id="sd-40"></a>
+- **不是 CRUD**（Grokking Modern SD「System Design: Google Calendar」）：看一周视图 = 按时间范围取事件、展开重复事件、应用例外、做权限过滤、所有设备保持同步。估算：5,000 万 DAU、每人每天 2 个事件 → 1 亿事件/天，事件 3 KB + 5 个参与者 × 1 KB + 提醒任务 ≈ 10 KB/事件 → 1 TB/天；读平均约 11,600/s，读远多于写；**一次修改扇出**：10 个参与者 × 2 台设备 = 20 次设备同步 + 提醒更新。提醒和同步的后台工作在忙时可能超过 CRUD 本身。
+- **重复事件的数据模型**：存**规则 + 例外**，不存每个未来的实例。父事件存本地开始时间 + IANA 时区（`America/New_York`），在这个时区展开，**每周 9:00 跨夏令时还是本地 9:00**（UTC 时间会变）；例外记录“原本的开始时间”+ 改动或取消；全天事件存日期，不存 UTC 午夜时间戳。编辑范围：只改这一次 → 写例外；改整个系列 → 改父事件并调和例外；**改这次及以后 → 结束旧系列、新建一个后续系列**。展开按查询范围和最大实例数设上限，可以在滚动窗口内预计算实例（派生数据，用于查空闲和提醒）。
+- **写路径**：每个修改请求带幂等键（服务端存请求指纹 + 结果：同键同内容返回原结果，同键不同内容拒绝）和 `base_version`（存的版本不匹配就拒绝，客户端取最新后解决冲突）；**事件行 + 版本号 + outbox 行在一个事务里提交**，之后同步、邀请、提醒都从 outbox 异步出去（规则见 [§2.6](#s2-6)）。确认过的写不能丢；并发修改同一事件要被**检测出来**，不能静默覆盖。
+- **读路径**：重叠条件 `event.start < window.end AND event.end > window.start`（包括窗口开始前就开始的事件）；重复事件的父事件要单独选出（第一个实例可能在很久以前）。只有空闲 / 忙碌权限的人只看到时间段，看不到标题；**权限撤销要立刻生效，包括缓存**。`listEvents(..., min_version)` 让用户刚写完就读不到旧缓存（读己之写（read-your-writes））。分区：事件按 calendar_id，参与者视图按 user_id，大多数操作只打到一个分片。
+- **同步**：首次全量同步后客户端存一个不透明的 sync token；同步服务从持久的变更日志生成增量；删除用墓碑（tombstone）保留一段时间，token 过期就全量重同步；多页结果用同一个一致的检查点，客户端处理完所有页才保存新 token。离线修改保留幂等键和 base_version，重连后过期的修改被拒、客户端显示冲突。推送只是“提示”，设备还要在重连、切到前台和定期时主动同步（推送会丢）。
+- **提醒**：持久化的提醒任务，绑定“实例 + 接收人 + 日程版本”，只为未来一段滚动窗口创建，日程改了就替换；到点由任务调度器触发，通知服务**发送前再确认实例还在、任务对应的是当前版本**。整点几千个会议同时提醒 → 队列削峰。外部推送 / 邮件做不到 exactly-once → 重试 + 去重 + 监控重复和迟到。
+- **AI 约时间**（“下周找 30 分钟和 Aisha、Omar 开会，在我午饭前”）：LLM 只输出**按 schema 校验的意图**（参与者、时长、日期范围、时区、硬约束、偏好），看不到通讯录和日程内容；名字有歧义或“午饭时间”没定义就反问。调度服务取空闲 / 忙碌（尊重共享权限，**查不到 = 未知，不当作空闲**）→ 按各人工作时间换算 UTC 区间、减去忙碌、求交集 → 排序。用户确认时**重新做授权和可用性检查**，再走普通的创建路径。个人日历允许重叠，所以查空闲不用锁；会议室这类独占资源要原子的“检查并预留”。模型挂了，手动建事件照常工作。
+- *"I store the recurrence rule plus an exceptions table in the event's IANA time zone and expand at read time, so 9 a.m. stays 9 a.m. across DST. The write path is one transaction — event row, version bump, outbox row — and every mutation carries an idempotency key and a base version, so retries are safe and concurrent edits become a detected conflict instead of a lost update."*
+
+![Calendar：事件和 outbox 一起提交，同步、邀请、提醒都从 outbox 出去|800](img/36-calendar-outbox-write-path.svg)
+
+**42. Q&A Platform（Quora）** <a id="sd-42"></a>
+- **需求与难点**：提问/回答（可带图片视频）、投票、评论、搜索、个性化 feed、**答案按质量排序**、**发帖时提示重复问题**。读多（出网 ~215 Gbps ≈ 入网 20×，估算见 §2.14）。难点：答案排序、个性化、**同一个意图只保留一个问题**。重复提示要**精确率优先于召回率**——错误的提示比没有提示更糟。
+- **按数据分级选存储和一致性**：问题、回答、评论、投票放 MySQL，数据中心内**同步复制**（强一致；多几毫秒写延迟没关系，因为流程是“等人来回答”）；前面挡 Memcached（用 `multiget` 一次取多 key）；实时浏览数放 Redis（原子自增）或走 Kafka 异步（最终一致）；排序分数、ML 特征、搜索索引放 KV 存储——课程里 Quora 用 **MyRocks（RocksDB 引擎的 MySQL）替换 HBase，P99 从 80 ms 降到 4 ms**，且能沿用 MySQL 的数据搬运工具；媒体进 blob + CDN。*"I pick consistency per data class: synchronous replication for questions and answers, because humans don't notice a few extra milliseconds, and eventual consistency for view counters."*
+- **MySQL 纵向分片（vertical sharding）**：按表分区——经常 join 的表放同一个分区，热表单独一个分区；每个分区一主多从。要维护两张映射：“哪些表在哪个分区”“分区的主从在哪些机器”，都放 ZooKeeper。热分区加只读副本；跨分区 join 在应用层做；某张表自己大到扛不住时，再对它做水平分片。*"Vertical sharding co-locates tables that join together and isolates hot ones; the table-to-partition and partition-to-host maps live in ZooKeeper, and a single table that outgrows its partition is where horizontal sharding starts."*
+- **请求路径的演进（课程的 v1 → v2）**：v1 是 web server（manager）→ 路由层 → app server（worker），app server 里用**按优先级分的内存队列**把“用户在等的读”和“每周摘要邮件”分开——但多一跳网络、内存队列机器一挂任务就丢、后台任务越多内存越紧。v2：web 和 app 合进同一台“service host”（manager 和 worker 之间用 UNIX socket / TCP 通信，比共享内存解耦、还能跨机器）；浏览数、通知、分析这些低优先级工作**全部丢到 Kafka**，由后台任务消费（课程说 Quora 两分钟内处理完；热门答案计数也可以用分片计数器，见 #18）。
+- **答案排序离线做**：质量信号（赞、浏览）要时间积累，点赞还会被段子带偏，所以用 ML 按质量排，离线跑（还能用弹性云和专用硬件）。评论和投票的实时更新用**长轮询（long polling）**（服务器最多挂 60 秒等更新）：比普通轮询省掉空检查，代价是每个挂起的请求占连接和内存；WebSocket 对 Quora 来说杀鸡用牛刀。
+- **重复问题检测 = 先召回，再判定（retrieve-then-verify）**：
+  - “相似”≠“等价”：“一致性哈希怎么分配 key？”和“用一致性哈希时 key 怎么分到服务器？”是同一个问题；“一致性哈希有什么缺点？”只是同主题。向量相似度给这三个都打高分——**适合召回，不适合下结论**。
+  - 用户还在输入时，草稿 → embedding 服务 → 向量索引找语义相近的 + 关键词索引找字面相同的，合并候选 → **等价分类器**（用用户/版主确认过的“重复/不重复”问题对训练）给每对打分 → 只显示超过严格阈值的，附上它的最佳答案。服务慢或挂了，**发帖照常进行**，只是没有提示。
+  - 新问题或编辑 → Kafka 事件 → 索引 worker 异步更新向量索引；两人几乎同时发同一个问题（都还没进索引）→ 定期离线任务比对近期问题，标出来给人复核。
+  - **合并只建议、不自动执行**：用户或版主确认后才把重复问题和它的答案重定向到规范问题；每次合并记在 MySQL 里并能**撤销**（错误合并会把一个合理问题藏起来）。
+  - *"Duplicate detection is retrieve-then-verify: hybrid vector and keyword search for candidates, then an equivalence classifier with a strict, precision-favoring threshold. Merges only happen after a human confirms, and they're recorded so they can be reversed."*
+- **AI 答案摘要**：只用这个问题排名靠前的答案做上下文（RAG），每个要点链接到来源答案；**生成一次、服务多次**（离线生成、跟问题一起缓存，有新答案/编辑时由同一个 Kafka 事件触发重新生成）；明确标注 AI 生成，失败或来源答案被删就只显示原答案。
+- **容灾（DR）**：每天对每个存储、每个分片做备份，存到另一个可用区（课程的图是 S3 主区 → 跨区复制 → 从备份区恢复）。要能说出代价：**RPO 最多一天**（关键数据可加跨 region 同步复制来缩小）、**RTO 是小时级**。多种存储分开备份的好处是**可以并行恢复，总恢复时间 = 最慢的那个**；代价是每种存储的恢复步骤都要有人会、要演练（接 §2.15）。
+
+![Q&A 平台：MySQL 纵向分片 + Kafka 卸载慢任务 + 发帖路径之外的重复检测|800](img/39-qa-site-design.svg)
+
+**43. Maps Routing & ETA（Google Maps）** <a id="sd-43"></a>
+- **需求与估算**：定位、按出行方式规划路线、逐向导航、偏航重算、准确的 ETA；路线 + ETA **2–3 秒内**返回。估算见 [§2.14](#s2-14) 速查（每次响应 ~2 MB 是地图图片；补：地图瓦片（map tiles）是静态的，应走 CDN）。难点只有两个：**全球图上的最短路径太慢**、**ETA 不只取决于距离和限速**。
+- **路网 = 带权图**：路口是顶点，路是边，边权 = 距离、时间或路况。几十亿条边上直接跑 Dijkstra 扛不住几百万并发查询 → **把地图切成段（segment）**（例如城市切成 5×5 英里的格子，也可以是任意多边形），每段小到能放进一台服务器的内存。
+  - 段内：Dijkstra / A* 算；**离线预计算**段内最短路径并存起来（距离、ETA、顶点序列）。
+  - 跨段：相邻段共享的边界顶点叫**出口点（exit point）**；每段预计算“出口点之间”和“出口点到段内顶点”的最短路径。长途路线不看中间段的内部路网，只在“出口点 + 预计算路径”组成的小图上跑最短路径。
+  - 用起终点的**球面距离（haversine）**圈定要考虑的段（例如直线 10 km 就只看起终点 10 km 范围内的段）。补（课程没讲）：直线范围会漏掉要绕行的路线（绕湖、绕山），要留余量或范围不够时扩大重算；工业界的同类做法叫多层图分区（multilevel partitioning，如 Customizable Route Planning）和 contraction hierarchies（#27）。
+  - 用户站在一条路中间（不在顶点上）：取这条边两端的顶点，各算到目的地的距离，取总距离小的。
+  - *"I never run shortest path on the whole planet: the graph is cut into segments that fit in memory, each segment precomputes paths between its exit points, and a long route is solved on the small exit-point graph bounded by the haversine distance."*
+- **数据模型**：KV 存 `segmentId → (serverId, 边界多边形, 相邻段 ID 列表)`；图数据库存每段的内部路网；关系库存历史路况 `(edgeId, hourRange, rush)`，用来判断边权要不要改；各种 ID 来自 sequencer。**加一个段**：segment adder 取 ID → server allocator 选机器、把图加载上去、返回 serverId → 把映射写进 KV。
+- **查路线**：地点搜索把起终点名字转成经纬度 → 按坐标找到所在段 → 查 KV 得到托管它们的服务器 → 同段就本地算，跨段就在出口点图上拼。
+- **实时路况 → ETA**：手机通过 WebSocket（LB 分摊连接数）上报 `(userId, timestamp, lat, long)` → pub-sub（Kafka）→ 分析引擎（如 Spark）算各路段的平均速度、拥堵等级、热点，甚至发现新修的路 → 结果发到专用 topic → map update service 按 KV 找到段所在服务器、更新边权 → 该段重新预计算。ETA = 静态路网基线 + 实时路况修正（再加 ML 修正残差，路线引擎兜底，见 #27）。
+- **别让红绿灯刷爆图**：存两套边权——**常态权重**（历史平均）和**临时权重**（短时拥堵、事故），查询时把临时的叠在常态上，临时的**自动过期**；只有持续的显著变化才改底层图。*"I keep normal and transitory edge weights: transitory ones are overlaid at query time and expire on their own, so a red light never rewrites the graph."*
+- **导航与偏航**：navigator 跟踪位置、给转向提示；偏离路线 → 发事件到 Kafka → 重新规划；位置流同时喂给路况分析。
+- **可用性与扩展**：没有一台机器持有全球图（内存放不下、也扛不住几百万长连接、还是单点）；段分散在多台服务器、**段有副本**（故障切换 + 分摊读）；新地区增量加段，不重建全图；**段大小不均匀**——城市密集区小、乡村大，让每台机器负载接近；处理过的子图缓存在内存。
+- **电动车行程规划（ML 预测 + 规划器分开）**：模型预测**每条路段**的耗电（上坡耗、下坡回收、高速风阻大、低温效率低；坡度在建段时就预计算，只有路况、天气、当前电量在请求时才合并），输出带不确定范围的估计；规划器把候选路线的耗电加总，检查到达时是否还剩**预留电量（如 10%）**，不够就在沿途选接口兼容、大概率空闲的充电站，按“驾驶 + 充电”总时间最短选行程——“开得最快的路线不一定是最快的行程”。开车途中实际电量偏离预测或路况变了 → 触发重算；数据缺失就返回普通路线并说明无法规划充电，不要猜。模型和规划器分开：重训模型不碰规划规则，调预留电量不用重训。
+- 对话式找地点（“附近安静的、开得晚的素食餐厅”）：和 #28 的“问视频”同一个先检索再生成的模式；**营业时间、距离这类硬条件**要在排序前用最新的地点记录校验。
+
+![地图：在内存里的小段上算路线；手机上报的位置不断更新边权|800](img/37-maps-segments-traffic.svg)
+
+**44. Photo Sharing（Instagram）** <a id="sd-44"></a>
+- **需求与估算**：发照片/视频（带说明、hashtag、地点）、关注、点赞、按说明/地点/用户搜索、首页 feed、Explore（推荐没关注的账号）、Stories（24 小时过期）。估算见 [§2.14](#s2-14) 速查（每天 ~5.4 PB 新媒体）→ **CDN + ISP/IXP 边缘缓存 + 压缩**是必选，不是优化。
+- **读写服务分离**：浏览远多于上传 → 写服务（上传：媒体进 blob、元数据写库）和读服务分开部署、分开扩容；读路径前面是 CDN，未命中才到读服务；客户端**懒加载**（滑到才加载），省延迟和带宽。*"Views vastly outnumber uploads, so I split read and write services and put the CDN in front of the read path."*
+- **存储**：元数据（用户、单向关注关系、照片/视频行带 user_id 外键）放关系库——Instagram 实际用 PostgreSQL；时间线这类结构松散的数据放 Cassandra；媒体文件放 blob。API：`postMedia(userID, mediaType, mediaFile, hashtags, caption)`（hashtag ≤ 30 个、说明 ≤ 2,200 字符）；`searchPhotos(userID, keyword)` 按触达（点赞、浏览）排序、分页做无限滚动。
+- **feed 与隐私**：首页 feed 用 §3.8 的混合扇出（普通账号 push、大 V pull 后合并）。**私密账号的帖子只进已批准关注者的 feed**；公开帖子还会流入 hashtag feed 和地点 feed——扇出前先过隐私门。大 V 帖子的点赞/浏览数用分片计数器（#18）。
+- **Stories**：每条带创建时间，TTL 或定时任务删掉 24 小时前的；要求一改（“像 Snapchat 那样阅后即焚”），就要加 task scheduler 和过期语义（客户端缓存也要清）。
+- **Explore = 多阶段推荐**（Meta 公开的架构）：
+  1. **embedding 召回**：用户和帖子都表示成从互动里学出来的 embedding；帖子的 embedding 上传时算、定期更新，用户的反映最近活动；打开时做近似最近邻（ANN）搜索，几毫秒拿到几千个候选。
+  2. **多路候选**：再加“相似用户里热门的”“你常互动的账号相关的”——也解决新用户冷启动（embedding 还没意义时先给热门和话题内容）。
+  3. **多级排序**：轻模型把几千筛到几百，重模型预测点赞、收藏、“不感兴趣”等多个结果再合成分数——越往后每条帖子花的算力越多、条数越少。
+  4. 帖子特征变化慢 → 离线算好放特征缓存；用户兴趣在一次会话里就会变 → 随互动刷新。
+  - Explore 在首页 feed 路径之外：慢了或挂了都不影响首页。*"Explore is retrieve-then-rank: ANN over embeddings plus a few other candidate sources gives a few thousand posts, a light model cuts to hundreds, and a heavy multi-outcome model picks the grid."*
+- **自动 alt text（视觉语言模型）**：上传后异步对每个帖子跑一次，存进帖子元数据；作者自己写了就替换；要过内容政策检查；**失败永远不阻塞发帖**——和 §3.8 “模型特征只在发帖时异步算一次”是同一原则。
 
 ### 3.10 领域题关键点 <a id="s3-10"></a> [↑ 目录](#toc)
 
@@ -1129,6 +1977,13 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - 规则配置化、版本化、可 shadow 运行（只记录不生效）后再启用；冠军/挑战者实验。
 - 降级（graceful degradation）：模型服务挂了 → 回退规则或默认策略，**必须事先定义 fail-open/fail-closed**。
 - 人审容量是约束 → 阈值按容量调；反馈闭环（feedback loop；人审结果回流训练）。
+- **课程补充：分数和政策分开**（Grokking Modern SD「Ranking, Prediction, and Classification Pipelines」）：例如 p < 0.20 放行、0.20–0.70 加验证、≥ 0.70 拦截；换模型版本就重新校准阈值。标签又晚又偏（被拦截的交易永远没有真实标签）的处理见 [§2.24 ②](#s2-24)。
+- *"State the bands, the action for each band, and the relative cost of a false positive versus a false negative."*
+- **课程补充：Uber 风控**（Grokking「Payment Service and Fraud Detection」）：
+  - **风控分两段**：下单前的风控引擎（见 #27 付款）决定放不放行、要不要预授权；行程中和行程后的欺诈检测抓的是另一类：绕路拉长时间和距离、GPS 伪造、接单后故意逼乘客取消、假账号、未批准车辆、虚报清洁费等。
+  - **两个时间维度**：行程时间（实时：司机和乘客位置对不对得上？用路况区分“故意开慢”和“真堵车”）和**结算时间**（付款数据要几天到几周才结清，拒付（chargeback）晚到）——模型要能吃“延迟到达的标签”。
+  - **RADAR 模式（人在回路）**：检测模型从活动时间序列里发现异常的开头，**提出一条拦截规则** → 风控分析师批准或否决 → 批准的规则交给执行系统生效，结果也回流给模型提高准确率。能拦住没见过的新型欺诈（像零日漏洞），而且每条生效的规则都有人负责、可审计。代价：人工审核限制了横向扩展，但换来更少误杀（false positive）。
+  - *"The model proposes blocking rules from anomalies in the time series, an analyst approves them, and both the enforcement system and the model learn from that decision — automation finds new fraud fast, and a human stays accountable for every rule that blocks real users."*
 
 **20. Audit Log Service** <a id="sd-20"></a>
 - Append-only、不可篡改（哈希链 / WORM 存储）；写路径异步但**不可丢**（outbox）。
@@ -1145,6 +2000,7 @@ Read ─► Feed Service ─► feed cache (precomputed IDs) + merge celebrity p
 - **ID 生成器的完整答法（含两张流程图、原帖纠错、追问英文回答）见 [§3.11](#s3-11)**；下面是一句话版。
 - ID：Snowflake（时间戳 + 机器号 + 序号，时钟回拨（clock moving backwards）处理）、号段模式（segment allocation）、UUIDv7（时间可排序）。
 - **课程补充：方案对比一句话版**——UUID（无协调、128 位、不可排序）· DB 自增（单点（single point of failure）、慢）· 号段/范围分配（唯一、快、无因果）· Snowflake（1 符号位 + 41 位毫秒 ≈ 69 年 + 10 位 worker = 1024 台 + 12 位序号 = 每毫秒 4096 个；可排序，但依赖物理时钟，NTP 回拨会破坏顺序）· 向量时钟（真因果，但长度随节点数增长）· TrueTime（返回时间区间，区间不重叠才能定序，要 GPS/原子钟）。ID 里加随机位，防外部推算你的订单量。
+- **课程补充：多台库按步长自增为什么不行**（Grokking Modern SD「Design of a Unique ID Generator」）：m = 3 时 A 发 1、4、7，B 发 2、5、8，C 发 3、6、9；B 挂了把 m 改成 2，A 的下一个 = 7 + 2 = 9，和 C 已经发过的 9 重复。Lamport 时钟、向量时钟、TrueTime 的 ID 布局，以及“单调 ID 在按范围分区的库里是写热点”，见 [§3.11 因果顺序](#s3-11-causality)。
 - 幂等键（idempotency key）：`(client_id, key) → (request_hash, status, response)`，TTL 24h+；处理中状态防并发（插入即占位）。
 - 同键不同请求体 → 拒绝；结果未知时让客户端轮询而非重放。
 
@@ -1289,6 +2145,38 @@ public synchronized long nextId()
 - 原帖的复合格式（业务标识 2 位 + 日期 6 位 + 分库路由位 2 位 + 混淆串 8 位）**格式本身可以用**，前提是那 8 位用上面带密钥的方式生成。
 
 > *"Internally I keep the sequential 64-bit ID as the primary key. Externally I never show it raw — a sequential number leaks order volume to anyone who places two orders. I'd map it through a keyed permutation such as a Feistel network or format-preserving encryption, with the key in KMS; a simple multiply-and-add isn't enough, because the difference between two outputs still reveals the count."*
+
+#### 因果顺序：Lamport 时钟、向量时钟、TrueTime <a id="s3-11-causality"></a> [↑ 目录](#toc)
+
+> 来源：Grokking Modern SD「Unique IDs with Causality」（全文）。前面的方案只保证“唯一 + 大致按时间”；当题目要求“回复一定排在评论之后”这类**因果顺序**时，物理时钟不够。
+
+- **为什么物理时钟不够**：时钟漂移（drift）一天可达 **17 s**；NTP 能把机器校到 UTC 的几毫秒内，但受网络延迟影响，校时本身还可能让时间回跳（§方案 A）。两台机器各自的毫秒时间戳**比较不出谁先谁后**。（对比：MiFID 金融法规要求高频交易的时钟和 UTC 差在 100 µs 以内。）
+- **UNIX 时间戳 + 服务器 ID**：每台每毫秒一个 ID = 每天 8,640 万个；简单，但同一毫秒的两个事件会撞，因果关系也说不清。
+- **Lamport 时钟（Lamport clock）**：每个节点一个计数器；本地事件前 +1；发消息时带上计数；收到时取 `max(本地, 收到的) + 1`。保证：**a 发生在 b 之前 ⇒ L(a) < L(b)**。反过来不成立：L(a) < L(b) 不能说明 a 导致了 b（可能是并发）。加上节点 ID 打破并列就得到一个全序。
+- **向量时钟（vector clock）**：每个节点存一个长度为 n 的向量（每个节点一个计数）。本地事件：自己那一格 +1；收到消息：**逐格取最大，再把自己那格 +1**。比较两个向量：每格都 ≤ 且至少一格 < → 有因果先后；互有大小 → **并发**（要冲突解决）。
+  - 例（节点 A、B、C）：A 本地事件 [1,0,0] 发给 B；B 收到后 max([0,0,0],[1,0,0]) 再 +1 → [1,1,0]，发给 C；C 此时已有 [0,0,3]，收到后 max → [1,1,3]，+1 → [1,1,4]。于是 C 的这个事件**因果上晚于** A 的第一个事件；而 A 的 [2,0,0] 和 C 的 [0,0,3] 互有大小 → 并发。
+  - 课程给的 ID 布局：1 位符号 + 53 位向量时钟 + 10 位 worker。**代价**：向量长度随节点数增长；把浏览器这类客户端也当节点时存储和带宽都扛不住，很容易超过 64 位。
+- **TrueTime（Google Spanner）**：API 返回一个时间**区间** [earliest, latest]，保证真实时间在区间内；每个 DC 有 GPS 接收器和原子钟，把不确定度 ε 压在 **7 ms 以内**。**两个区间不重叠才能定序**：A.latest < B.earliest ⇒ B 在 A 之后；重叠则顺序不确定。
+  - 课程给的 TrueTime ID 布局：41 位时间戳（取 earliest）+ 4 位不确定度 + 10 位 worker（1,024 台）+ 8 位序号（每毫秒 256 个）。**代价**：GPS 和原子钟贵、运维复杂；区间重叠时仍定不了序。
+- **对比**（课程表，“因果”一列是本节新增的维度）：
+
+| 方案 | 唯一 | 可扩展 | 64 位数字 | 因果顺序 |
+|---|---|---|---|---|
+| UUID | 概率上 | 是 | 否 | 否 |
+| DB 自增 | 是（单库） | 否 | 是 | 否 |
+| 号段 / 范围分配 | 是 | 是 | 是 | 否 |
+| UNIX 时间戳 | 否（同毫秒撞） | 弱 | 是 | 弱 |
+| Snowflake | 是 | 是 | 是 | 弱（看时钟） |
+| 向量时钟 | 是 | 弱 | 可能超过 | **是** |
+| TrueTime | 是 | 是 | 是 | 弱（区间重叠时不定） |
+
+- **时钟漂移被发现时**（课程 AI 题的参考答案）：例如发现差了 5 分钟 → 先停掉受影响节点的发号，校时并验证后再恢复；期间用基于序号的安全兜底（例如号段模式）。
+- **课程总结里值得说的三点**：
+  - **单调递增的 ID 会在按范围分区的库里造成写热点**（所有新行都落在最后一个分区；课程以 Spanner 为例）——这和 §3.11 开头“递增主键对 InnoDB 友好”正好相反：单机 B+ 树喜欢递增，分布式范围分区讨厌递增。解法：主键前面加哈希前缀或把位反转，用二级索引按时间查。
+  - **全局严格顺序很贵**：多节点的中心自增要走共识；课程引用 Spanner 的数据，单行“读-改-写”式发号约 **100 次/秒**。放宽成“每个分区内有序”或“大致有序”吞吐就上去了。
+  - **ID 要短**：大主键让索引和更新都变慢；加随机位还能防外人推算业务量（见上一小节）。
+- *"Snowflake gives me uniqueness and rough time order, but not causality across machines. If I truly need 'reply after comment', I'd carry causality explicitly: a Lamport clock gives an order consistent with happened-before, a vector clock can also detect concurrent writes but grows with the number of nodes, and TrueTime gets causality from bounded clock uncertainty at the price of GPS and atomic clocks."*
+- *"Monotonic IDs are great for a single B+ tree but they hotspot a range-partitioned database, so there I'd hash or bit-reverse the key prefix."*
 
 #### 追问 & 英文回答 <a id="h10"></a> [↑ 目录](#toc)
 
@@ -1543,7 +2431,7 @@ public class SpaceSaving
 - Hello Interview（hellointerview.com）— 有 Staff 级评分维度说明和大量题解，适合练节奏
 - ByteByteGo（Alex Xu 团队）
 - Grokking the System Design Interview / Grokking the Advanced System Design Interview（DesignGurus）
-- Educative *Grokking Modern System Design Interview*（订阅已包含；219 节）——**2026-10-26 按 05 缺口挑读了约 22 节**：估算（back-of-the-envelope estimate）两节、WhatsApp、Twitter/News feed、Ticketmaster、Google Docs、Typeahead、Uber、Yelp、YouTube、Payment、Task scheduler、Sequencer、Sharded counters、Dropbox、三次大事故（incident）。要点在 §2.14、§2.17、§3.3、§3.5、§3.8、§3.9（含新题 27–29），**不用再看**。没读的：building block 章节（DNS、LB、KV、CDN、MQ、pub-sub、blob、search、logging——§2 已覆盖）、Quora/Instagram/Web crawler/TinyURL/Google Maps（与已有题重叠）、AI 题（ChatGPT、客服 bot、code assistant——归 06，按 AI 优先级另行消化）。课里的 AI mock（Newsfeed、Payment、Uber Eats 等）可当免费 SD mock 用。
+- Educative *Grokking Modern System Design Interview*（订阅已包含；219 节）——**2026-12-10/11 读完整门课（全部 219 节）并已并入本文**（2026-10-26 先按缺口读过约 22 节）：要点在 §1.9、§2（含新积木 §2.19–2.24 和各节“课程补充”）、§3.1–3.8 的课程补充、§3.9（新题 30–44）、§3.11「因果顺序」；课程估算里的错误汇总在 §2.14「课程纠错」。**不用再看**。课里的 AI mock（Newsfeed、Payment、Uber Eats 等）可当免费 SD mock 用。
 - MIT 6.824 / 6.5840 Distributed Systems（课程视频与 Raft lab，打底层基础）
 - Educative *Solutions Architect Interview Prep*（订阅已包含；31 节文字课 + 3 个 AI mock）——**2026-10-26 已全部读完**，要点并入 §1.6–1.8、§2.2、§2.5、§2.10、§2.13–2.16，一页版见 [05a](05a-sa-course-cheatsheet.md)，**不用再看原课**。跳过未并入的：各云的子网/VPC 作用域、私有 DNS 细节、跨云服务对照表、托管 vs 自建的 IaaS/PaaS/SaaS 责任划分细节（只留了一句结论）——投 Staff SWE 用不上。唯一值得花时间的是它的 AI mock **“E-Commerce Store System Design”**：在 Phase 2 当一次免费 SD mock 用
 - AWS / Azure / Google Cloud 各自的 Well-Architected（Architecture）Framework 官方文档——不用背 pillar，扫一遍各家 reliability 和 security 的检查问题，当“review this design”追问（follow-up question）的素材库
