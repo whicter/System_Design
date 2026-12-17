@@ -160,6 +160,7 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 - baseline 要**走一个真实请求**：数据存在哪、调用方什么时候拿到响应、响应之后还发生什么。没说“存在哪”就说“accepted”是课程点名的常见缺口。
 - API：实体用名词（User、Notification、DeliveryAttempt），2–3 个端点，默认 REST，流式场景再换；**用户身份从 auth token 取，不放在请求体字段里**。
 - **落后时砍什么**：先砍估算和 nice-to-have；**一个完整的简单设计胜过一个做了一半的复杂设计**。
+- **另一种时间分配**（小红书「一口气看懂系统设计答题流程：45min6步走完」（Chen，2026-12-09，视频，引用 Hello Interview Delivery Framework））：需求 5′ → 核心实体 2′ → API 5′ → 数据流 5′（只有数据处理类题才需要，如爬虫，可跳过）→ 高层设计 10–15′ → 深挖 10′。功能需求只挑**最重要的 3 条**；非功能 3–5 条且**带数字**（“搜索 500 ms 内返回”）；估算不放开头，到某个数会改变设计时再算。高层设计**按 API 一个一个搭**（发帖 → 关注 → 看 feed），数据模型只写和设计相关的字段。Meta 级面试最常见的挂法是到最后没有一个能跑通的系统，反馈写的是“时间管理”。
 - **技术名词用通用名**（message queue、KV store），除非你能顶住对这个产品的追问——说出 Kafka 就会被问 Kafka（§2.18）。
 
 ### 1.3 60 分钟框架（Amazon/Stripe/部分 Staff loop） <a id="s1-3"></a> [↑ 目录](#toc)
@@ -369,6 +370,13 @@ Out of scope: recommendations, search ranking, seller tools
 2. **没提交的 → 快速失败（fail fast）**，让用户稍后再试。给出量级并标明是假设：*"Say this is about 0.5% of requests during an incident."* 再对照 SLO / 错误预算（error budget）：在预算内就**故意不加**异步队列，换来更低的代码复杂度和值班成本。
 3. **已提交但超时的 → 结果未知（unknown outcome）**：通过状态查询（status query）、回调（callback）或对账（reconciliation）确认结果；要重试只能用**同一个幂等键（idempotency key）**，否则就是重复扣款（double charge）。这条不能“接受损失”，因为钱可能已经扣了。
 4. **说出复查信号**：什么数据会让你改主意，到那时加的第一个控制是什么（通常是重试预算，而不是队列）。
+
+**同一道题的延伸追问**（小红书「面 L5 被定成 L4？看这道支付题」（进击的so拼，2026-11-19，视频），作者说是照上面那篇帖子模拟的对话）
+- **已提交但超时的订单，用户看到的是“支付确认中”**，不是失败页；后台按**原支付单号**查状态，等回调或对账。这时不能让用户重新付一次（那是新支付、新扣款）。
+- 被追问“你愿意挡掉多少用户”：过载时挡的是**新进来的**请求，给已经发出去的支付留出恢复的余量；在入口限流（admission control），而不是每一层各自重试。挡多少取决于下游能持续承受的并发，和挡掉的用户影响之间怎么平衡。
+- **上线后怎么证明这个决定对**：限流开关打开不等于事故结束。三个数一起看：入口挡掉的请求数、下游延迟、**最老一笔“确认中”订单已经等了多久**。前两个说明服务恢复没有；第三个说明用户是否还不知道自己被扣了钱，它不降下来事故就没结束。
+- 收尾句式：画完图问自己“这样上线，**谁先承担代价**？”——说出是哪类用户、什么代价、用什么数据验证。
+> EN: *"I'd rather shed some new checkouts at the edge than let retries bury the payments already in flight. I'll know it worked when entry rejections, downstream latency, and the age of the oldest pending payment all come back down."*
 
 > EN: *"I'd split this by whether the request reached the provider. If it hasn't, I fail fast and let the user retry — say that's about half a percent of requests during an incident, which stays inside our error budget. I'm deliberately not adding an async retry queue for that: it would cost us a second state machine and break read-your-writes for a small gain. If the request did reach the provider and timed out, the outcome is unknown, so I confirm it through a status query or reconciliation and only retry with the same idempotency key. If the failure rate starts eating the error budget, the first thing I'd add is a retry budget, not a queue."*
 
@@ -774,6 +782,14 @@ Out of scope: recommendations, search ranking, seller tools
 - **舱壁（bulkhead）**：每个依赖、每类请求用**单独的线程池 / 连接池**，一个依赖卡死只耗尽自己的池，不会拖垮整个服务。和熔断器、超时、请求预算一起用。*"Separate connection pools per dependency, so a slow recommendation service can't exhaust the threads checkout needs."*
 - **降级优先返回旧数据**：推荐服务挂了 → 熔断后返回缓存里的旧列表，而不是报错。**宁可给旧数据，也不给错误页**。韧性三问：去掉这个框系统会停吗（单点）？依赖变慢时怎么降级（缓存、部分结果、隐藏功能）？**恢复回来的服务会不会被积压的请求再次打垮**（§2.17 第 5 条）？
 - **慢节点 ≠ 死节点**：超时后切走的旧节点可能稍后照样完成写入，failover 路径要 fence 旧节点或保证操作幂等（详见 [§2.22](#s2-22) 故障模型）。
+
+**重试风暴的量化与过载下的取舍**（小红书「L6系统设计面试，输在太想让系统不出错」（进击的so拼，2026-12-16，视频））
+- **放大有多大**：4 层调用、每层最多尝试 3 次 → 最底层最坏 1 → 3 → 9 → 27 → **81 次**。jitter 只把时间错开，不增加容量。
+- **亚稳态故障（metastable failure）**：新流量停了，系统也恢复不了——下游过载 → 变慢 → 更多超时 → 更多重试 → 更过载，重试流量自己维持着过载。等不来自愈，要靠重试预算（retry budget）给额外调用设上限；预算紧张时**优先恢复已扣款的订单**，个性化推荐这类先降级。
+- **Goodput（有效吞吐）**：每秒处理 10,000 个请求，其中 9,000 个完成时用户已经超时离开，真正有用的只有 1,000。过载时看 goodput，不看 throughput。
+- **Deadline 传播（deadline propagation）**：总预算 500 ms，上游已经用掉 400 ms，下游只剩 100 ms；到期就停掉没人等的计算、释放资源（例：机票搜索网关 500 ms 超时、用户已关页，后端还在查十几家航空公司）。
+- **取消之前先问“业务效果是否已经发生”**：还在搜索 → 取消；用户已付款、航空公司已出票 → 页面关了也要把交易记录补完。
+- 收尾一问：*"Do I save this one request, or protect the other 99,999?"*——有时候让一个请求失败才是更好的设计。
 
 **追问**
 - 为什么要 jitter？→ *"Without jitter, clients that failed together retry together, so every backoff step is another synchronized spike; jitter spreads them out."*
@@ -1509,6 +1525,9 @@ Client ─► Payment API ─(idempotency check)─► Payment Service ──►
 **深挖**
 - **幂等（idempotent）**：客户端幂等键（idempotency key） + 服务端存“键 → 请求指纹 + 最终响应”；同键不同参数 → 409。调用 PSP 也带幂等键（PSP 侧去重）。
 - **未知结果**：PSP 超时（timeout） ≠ 失败。状态置 `UNKNOWN`，用 PSP 查询接口（status query API）/回调（callback）/对账收敛，**绝不盲目重试（retry）扣款**。
+- **重复扣款有多常见**（小红书「System Design拆解 - Payment System 1」（Harold Z.，2026-11-17，视频））：峰值 10,000 笔/秒 × 0.1% 超时 = **每秒 10 笔**有可能被重复扣。幂等键由**商户服务端**在发请求前生成（UUID）并先存下来，放在请求头 `Idempotency-Key` 里；支付服务查 `key → response` 表：没有 → 扣款、存结果、返回；有 → 直接返回存下的结果。两条规则：**重试必须复用同一个键**（换新键 = 新支付 = 再扣一次）；**键会过期**（Stripe 保留 24 小时）。
+  - 视频留的追问：**两个重试几乎同时到，都没查到键**怎么办？先查后写有竞态（race condition），要让“占位”本身是原子的：唯一约束插入 / 条件写入（如 DynamoDB conditional put）/ Redis `SET NX`；插入失败的一方等第一个请求的结果（首屏评论给出的答法，与 [§2.5](#s2-5) 的“处理中占位”一致）。
+- **幂等键只放 Redis 不够**（小红书「L6系统设计面试，输在太想让系统不出错」（进击的so拼，2026-12-16，视频））：provider 已扣款、服务在更新 DB 前崩溃，重试时去 Redis 查键——但主从切换（failover）可能丢掉刚写的键，“查不到就再扣一次”。幂等记录要落在持久库（唯一约束），Redis 只做加速。同一个键先来 $1,000、再来 $1,500 → 金额不一致，拒绝复用旧结果。结果不确定时：① 到 provider 查原交易 → ② 核对金额和支付状态 → ③ 对账后补齐订单记录。这套成本对支付值得，对推荐结果不值得。
 - **双写（dual write）**：payment 状态与事件用 outbox；ledger 消费者（consumer）按 txn_id 幂等（idempotent）。
 - **对账**：每日与 PSP 结算文件、银行流水三方对账，差异进人工队列。这是“最终正确性”的兜底。
 - **一致性（consistency）**：同一账户余额更新串行化（serialized）（按 account 分区（partition） / 行锁 / 乐观锁（optimistic locking） version）。
@@ -1906,6 +1925,7 @@ public class Base58
 - **群聊**：每个群一个 topic，群消息 handler 查成员后逐个按 1:1 投递；小群写扩散（fan-out on write）、大群读扩散（fan-out on read）。在线状态（presence）用心跳（heartbeat）+ TTL，懒更新。
 - **媒体不走长连接**：客户端加密 → 资产服务存 blob（内容哈希去重）→ 只把 media_id 当消息发；热门媒体进 CDN。
 - **取舍（trade-off）**：**顺序 > 可用性**（分区时宁可延迟也不乱序）；端到端加密（end-to-end encryption） vs 延迟（大文件加解密耗 CPU）。
+- **热分区（hot partition）**（小红书「系统设计面试必读的5篇博客」（Chen，2026-11-30，视频），原文 Discord「How Discord Stores Trillions of Messages」）：一个特别活跃的频道把请求都压到同一个分区。Discord 从 Cassandra 迁到 ScyllaDB，并在数据库前加一层数据服务，把同一时刻对同一数据的重复读**合并成一次查询（request coalescing）**。被问“热点怎么办”可以说 *"Discord hit this too; they coalesce concurrent reads for the same channel into one query."*
 - **定容看连接密度**（估算见 [§2.14](#s2-14) 速查）：WhatsApp 靠内核、网络库调优让**单机扛 ~1,000 万条长连接**，所以 20 亿用户只要 ~200 台 chat server；未送达消息在服务端最多留 30 天，之后永久删除。*"For chat, connection density per server is the sizing metric, not CPU."*
 - **AI 摘要（未读消息一键总结）**：可选、按会话的隐私设置可以关掉；送去总结的内容**不留存、不写日志**，否则就破坏了端到端加密的承诺。*"Any server-side feature that reads message content has to keep the end-to-end promise: opt-in per chat, processed confidentially, never retained or logged."*
 
@@ -1930,6 +1950,7 @@ public class Base58
 - **难点是位置会漂移**：两人并发插入/删除，按不同顺序应用得到不同文档；操作既不满足交换律也不幂等。**锁是错的答案**（同一段落的人全被挡住）。
 - **OT**：中心服务器给操作排序，并把后到的操作按先到的“变换”（如 delete(2) 在 insert(1) 之后变成 delete(3)）；基于下标、操作小，Google Docs 用它；缺点是要中心排序、变换函数极难写对。
 - **CRDT**：每个字符一个全局唯一 ID + 位于邻居之间的位置（如 1.5），操作按 ID 而不是下标 → 可交换、幂等，任意顺序都收敛，支持离线/点对点；代价是每字符元数据和墓碑（tombstones），需要压缩。
+- **第三种做法：服务端权威 + 按属性 LWW**（小红书「系统设计面试必读的5篇博客」（Chen，2026-11-30，视频），原文 Figma「How Figma's multiplayer technology works」）：Figma 不用 OT，借鉴 CRDT 思路但保留中心服务器做裁决；两个人同时改同一个对象的**同一个属性**时，服务器最后收到的值生效。换来的是实现简单，放弃的是同一属性上的并发修改会被覆盖——适合设计稿（对象 + 属性），不适合逐字符的文本。
 - 周边：每个编辑者一条 WebSocket；操作队列把细碎编辑批量落库；历史存 append-only/时序存储（版本恢复 = 重放/diff）；光标和在线状态走 pub-sub；评论另存。
 - **为什么排序要集中、而不是最终一致**（Grokking Modern SD「Evaluation of Google Docs' Design」）：Dynamo 式最终一致会产生多个文档版本事后合并 —— 自动合并会让文档意外改变，手动合并又慢又烦。所以用一个**逻辑上集中**的服务决定所有操作的最终顺序；操作队列做复制，排序服务挂了能在另一台机器上从之前的状态继续（重启期间短暂不可用）。
 - **每个活跃文档一个操作队列**：同一文档的操作都进它的队列，队列数随活跃文档数扩展，单个队列不会成为全局瓶颈。数据中心内文档状态用 gossip 在服务器间复制，跨数据中心再复制。
@@ -1999,6 +2020,12 @@ public class Base58
 - **构建任务的持久化与 worker 崩溃**：任务表 `status = Queued / Running / Failed / Completed / Cancelled` + **worker 定期更新的心跳字段**；心跳超时就认为 worker 已死，把任务改回 Queued，由别的 worker 接手。（和 [§3.5](#s3-5) 的“任务超时重新派发”是同一个机制。）
 - **部署阶段是拉模式**：产物复制到各区域的 blob → 全局 KV 里改“期望版本”（`build_version = build:1.1`）→ 各区域配置服务轮询全局状态，发现新版本就通知本区域服务器 → 服务器下载、安装、上报“up”。**数 GB × 几千台从一个区域存储下载太慢 → 区域内服务器组成 P2P 分发网络**，每台机器既下载也上传。**回滚 = 把期望版本改回 build:1.0**，服务器重新拉旧产物。
 - **发布策略**：直接推（简单、无保护）/ 多服务协同（相互依赖的服务一起升级，防版本不匹配）/ 滚动（rolling，分批替换，慢但几乎无停机）/ 蓝绿（blue-green，两套完整环境，秒切秒回，但基础设施翻倍）/ 金丝雀（canary，先小比例用户或机器，爆炸半径小，需要路由和监控）。课程的设计用的是“直接推”；面试里说 **canary → 分批 rolling + 自动回滚触发**（触发条件见 [§2.16](#s2-16)，分桶见 [§2.12](#s2-12)）。
+- **变体：多仓库 + 高提交率的 CI 审批与调度**（小红书「LinkedIn Sr Staff Infra SWE系统设计复盘」（松鼠oooooooa，2026-12-03，视频）；LinkedIn Sr Staff Infra 一轮 45 分钟，题目是作者意译的：*"Design a CI PR approval and scheduling system under high commit rates across multiple repos"*，还要写核心伪代码）：
+  - **先问仓库形态**：默认 monorepo 会被推翻；成百上千个异构仓库时，每次判定都全量拉 git 树会把磁盘 I/O 和网络带宽打满。
+  - **分层缓存 + 预热**：判定节点挂载持久化缓存目录，平时只做增量 fetch；常驻 worker 提前预热最大、最热的仓库，把拉分支和判定的延迟压到毫秒级。
+  - **异构 worker 调度**：CPU / GPU 在高峰期短缺 → 令牌桶（token bucket）+ 配额退避（quota backoff），按 pipeline 优先级分队列隔离，避免集中构建把集群压垮。
+  - **追问：大量低频小仓库也要常驻预热吗？** 磁盘和节点配额会爆 → 在常驻存储成本和冷拉取排队时间之间取舍，用 LRU 动态淘汰本地缓存。
+  - 注意：这条视频的文字描述讲的是分布式限流器，“缓存预热架构”那几帧画的也是限流器（各实例本地状态 → 无状态实例 + Redis Lua 原子操作），和口播对不上，可信度一般。首屏评论有人认为 monorepo 其实更难支撑。
 - **课程纠错**：课程按“200 个应用 × 每天 3,000 次部署 × 20 GB = 12 PB/天”估存储 —— 产物是**按构建存一次、按部署用很多次**，存储量要按构建次数算，同一个产物部署到多少台机器都不增加存储。
 - *"Builds sit in a durable queue table with a worker heartbeat; a missed heartbeat puts the job back to Queued. Deployment is pull-based: I flip the desired version in a global key-value store, regional config services pick it up, and servers fetch multi-gigabyte artifacts over a peer-to-peer swarm. Rollback is flipping the version back."*
 
@@ -2263,6 +2290,7 @@ public class Base58
 ![Snowflake：64 位布局和时钟回拨保护流程](img/22-snowflake-clock-rollback.svg)
 
 - **64 位怎么拆**：1 位符号位（sign bit，恒为 0，保证是正数）+ 41 位毫秒时间戳（timestamp，从自定义起点 epoch 算，约 69 年）+ 10 位机器号（worker ID，最多 1024 台）+ 12 位序号（sequence，同一毫秒内每台机器最多 4096 个）。
+- **变体：在数据库里生成**（小红书「系统设计面试必读的5篇博客」（Chen，2026-11-30，视频），原文 Instagram Engineering「Sharding & IDs at Instagram」）：41 位时间戳 + **13 位逻辑分片号** + 10 位分片内序号，由数据库存储过程生成，不需要单独的 ID 服务。预先切成很多逻辑分片放在少量机器上，加机器时只搬逻辑分片，不用重新切数据。
 - **机器号怎么分**：服务启动时向协调服务（coordination service：ZooKeeper 或 etcd，专门存少量共享配置、做选主的集群）注册，拿到一个不重复的机器号；Leaf 会把它缓存到本地文件，协调服务挂了也能用旧号重启（weak dependency：弱依赖）。
 - **最大风险——时钟回拨（clock moving backwards）**：服务器用 NTP（Network Time Protocol，网络时间协议：定时和标准时间对表）校时，或遇到闰秒（leap second），系统时间可能突然往回跳几毫秒甚至几秒。时间戳一旦回到用过的值，就会发出和以前一模一样的 ID → 数据库主键冲突。
 - **三层防护**（从轻到重）：
@@ -2650,6 +2678,7 @@ public class SpaceSaving
 - Uber Engineering：Cadence（后演化为 Temporal）相关文章；Temporal 官方文档
 - Airbnb / Shopify / Square 工程博客中关于支付、账本（ledger）、对账（reconciliation）的文章
 - Netflix Tech Blog、Meta Engineering、Discord（消息存储演进）——补经典 C 端题直觉
+- **5 篇按题目对应的博客**（小红书「系统设计面试必读的5篇博客」（Chen，2026-11-30，视频））：Stripe 幂等键（支付）· Instagram 分片与 ID（分布式 ID）· Discord 消息存储（聊天、热分区）· Figma 多人协作（协同编辑）· Cloudflare 限流（滑动窗口只存上一分钟和本分钟两个计数，估计值 = 上一分钟数 × 剩余比例 + 本分钟数，见 [§3.1](#s3-1)）。读法：每篇读完写三行——**问题、选择、放弃了什么**；面试时在对应题里带一句真实系统。顺序：Stripe、Instagram（短）→ Cloudflare → Discord、Figma（最长）。
 
 **论文（挑读）**
 - Amazon Dynamo（2007）、Google Spanner（2012）、Kafka（LinkedIn, 2011）、Google Bigtable（2006）、Raft（Ongaro & Ousterhout, 2014）
