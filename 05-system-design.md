@@ -167,6 +167,8 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 
 在 45′ 框架基础上：需求 7′、估算 5′、API/模型 8′、高层 12′、**深挖 18′（3 处）**、失败/运维/演进 7′、总结 3′。多出的时间**花在深挖和演进**，不要花在画更多框。
 
+每道 ★ 题（§3.1–3.8、§3.11、§3.12）开头都有一张按这个时间排好的 **60 分钟讲法**：只讲 2 个预先选好的深挖点，每个按“风险 → 决定 → 放弃的方案 → 代价 → 谁承担 → 什么信号出现要改”讲；再加一句“故意不做什么”、损失边界和 3 个指标。题目里其余内容等被追问时再用。
+
 ### 1.4 Staff 级加分动作清单（每场至少做 3 个） <a id="s1-4"></a> [↑ 目录](#toc)
 
 > 用途：**面试中**边讲边勾。为什么这些算 Staff 信号见 [§1.1](#s1-1) 的 Staff 列，不再重复；mock 结束后的自评用 [§1.9 打分表](#s1-9)。每条后面的【】标出它对应打分表的哪一维。
@@ -1389,6 +1391,17 @@ Out of scope: recommendations, search ranking, seller tools
 
 ### 3.1 ★ Distributed Rate Limiter <a id="s3-1"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 按 user / API key / IP 限流，多条规则（每秒 + 每天），N 个网关实例。决定设计的数字：额外延迟 < 1–2 ms → 不能每次都精确全局计数 | *"The number that drives this is under two milliseconds of added latency, so exact global counting on every request is off the table."* |
+> | 7–32′ 估算 + API + 主流程 | `allow(key, rule_id, cost)` → 429 + Retry-After；网关里的中间件 + 本地规则缓存 → Redis 集群（按 key 分片），Lua 脚本原子地补充并扣减 token | *"The gateway middleware checks a token bucket in Redis with one Lua script, so refill and consume are atomic."* |
+> | 32–41′ 深挖 ① 精度 vs 延迟 | 风险：每次请求一次 Redis RTT。决定：网关小批量预领 token。放弃：每次请求都精确全局计数。代价：短时间会多放过几个请求，由下游承担。改的信号：要保护的是按次收费的下游 | *"Each gateway leases tokens in small batches. The cost is a few extra requests getting through; if this protects a paid downstream, I'd switch to exact counting."* |
+> | 41–50′ 深挖 ② Redis 挂了 | 决定：入口限流 fail-open + 本地粗粒度兜底；出口限流（保护付费 vendor）fail-closed。放弃：一律 fail-closed（限流器挂了等于整个网关挂了）。代价：故障期间被刷的风险由我们自己承担 | *"Ingress limits fail open with a coarse local fallback; egress limits that protect a paid vendor fail closed. Who pays decides the direction."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：fail-open 时最多放过多少（本地兜底的上限）。不做：全局精确的滑动窗口日志。指标：各规则拒绝率、Redis 延迟、fail-open 的时长 | *"I won't build an exact sliding log. I'd watch the deny rate per rule, Redis latency, and how long we've been failing open."* |
+> | 57–60′ 总结 | 选了近似换延迟；fail 方向按谁承担代价来定 | *"Approximate counting for latency, and the failure direction set by who bears the cost."* |
+
 **需求（requirements）**：按 user / API key / IP 限流（rate limiting）；多规则（每秒 + 每天）；分布式（N 个网关（gateway）实例）；延迟（latency） <1–2 ms 额外开销；限流服务挂了要**fail-open 还是 fail-closed** 必须明确。
 
 **API**
@@ -1444,6 +1457,18 @@ Client → API Gateway (limiter middleware, local rules cache)
 
 ### 3.2 ★ Notification System（push / email / SMS / in-app） <a id="s3-2"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 多渠道、偏好与退订、交易类 > 营销类、至少一次投递 + 去重 | *"At-least-once delivery with dedupe, and transactional messages must never wait behind marketing."* |
+> | 7–12′ 估算 | 1,000 万条/天 ≈ 116 条/s，10 倍峰值 ≈ 1,160 条/s，provider 上限 500 条/s → 瓶颈在 provider，不在我们 | *"Peak is about 1,160 a second against a provider cap of 500, so the bottleneck is the provider, and adding workers won't help."* |
+> | 12–32′ API + 主流程 | `POST /notifications` 带幂等键，持久化后返回 202；outbox → 高 / 批量两条优先级队列 → 各渠道 worker → provider；回调更新状态 | *"The API returns 202 once it's durably stored; an outbox feeds separate high-priority and bulk queues."* |
+> | 32–41′ 深挖 ① 重复发送 | 风险：调用 provider 超时，可能已经发出。决定：API 幂等键 + worker 条件更新“已发送” + provider 自己的幂等键或投递回执。放弃：超时就直接重发。代价：多一次查询；偶尔重复由用户承担 | *"A provider timeout may already have sent it, so I check the delivery report or use the provider's idempotency key before retrying."* |
+> | 41–50′ 深挖 ② 营销洪峰 | 决定：交易类、营销类分队列、分 worker 池，每个 provider 单独限流和熔断。放弃：一个队列按优先级排序（洪峰时仍会排队）。代价：营销类变慢，由营销团队承担。改的信号：交易类队列最老消息变老 | *"Separate pools mean a marketing blast slows marketing, not password resets."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：provider 全挂时交易类切换备用 provider，营销类暂停。不做：exactly-once 投递。指标：最老消息的年龄、provider 错误率、重试量 | *"I won't promise exactly-once. I'd alert on the oldest message's age, provider error rate, and retry volume."* |
+> | 57–60′ 总结 | 瓶颈在 provider；隔离优先级；重复可控、不可消除 | *"The provider is the bottleneck, priorities are isolated, and duplicates are bounded rather than impossible."* |
+
 **需求**：多渠道（multi-channel）；模板（templates）与本地化（localization）；用户偏好（preferences）与退订（unsubscribe）；优先级（交易类 > 营销类）；**至少一次投递（at-least-once delivery） + 去重（dedupe）**；定时/批量发送；第三方 provider 限流（rate limiting）与故障切换（failover）。
 
 **API**
@@ -1490,6 +1515,18 @@ Producers ─► Notification API ─► (dedupe on idempotency_key) ─► DB
 ---
 
 ### 3.3 ★ Payment System & Ledger（最高优先，领域最近） <a id="s3-3"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 付款 → PSP 扣款 → 记账 → 打款；不能重复扣、不能丢钱；对账。决定设计的不是吞吐，是正确性 | *"The hard part here isn't throughput, it's never charging twice and never losing money."* |
+> | 7–12′ 估算 | 5,000 万笔/天，峰值约 1,400 TPS；峰值 10,000 笔/秒 × 0.1% 超时 = 每秒 10 笔可能被重复扣 | *"Even a 0.1% timeout rate at 10,000 a second is ten possible double charges every second."* |
+> | 12–32′ API + 主流程 | `POST /payments` 带 `Idempotency-Key`；状态机 CREATED → AUTHORIZED → CAPTURED → SETTLED；本地事务写 payment + outbox → 复式记账 ledger（append-only） | *"One local transaction writes the payment row and an outbox row; the ledger consumes events idempotently by transaction ID."* |
+> | 32–41′ 深挖 ① 超时 = 结果未知 | 决定：置 UNKNOWN，用 PSP 查询接口 / 回调 / 对账收敛，重试复用同一个键。放弃：超时就重扣。代价：用户短时间看到“支付确认中”。改的信号：UNKNOWN 积压变多 | *"I'd rather fail a payment than double-charge, so an ambiguous timeout goes to UNKNOWN and we reconcile instead of retrying the charge."* |
+> | 41–50′ 深挖 ② 幂等记录放哪 | 决定：持久库唯一约束原子占位，Redis 只做加速；同键不同金额 → 409。放弃：只放 Redis（主从切换会丢键，导致再扣一次）。代价：每笔多一次 DB 写 | *"The idempotency record lives behind a unique constraint in the database; Redis alone can lose the key on failover."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：结果未知时先拦新请求，最坏是延迟到账，不是重复扣。不做：异步自动重试扣款。指标：入口被拦的请求数、PSP 延迟、最老一笔待确认支付等了多久 | *"I'd watch blocked requests, PSP latency, and the age of the oldest pending payment."* |
+> | 57–60′ 总结 | 宁可失败也不重复扣；对账是最终兜底 | *"Correctness over availability, with reconciliation as the final safety net."* |
 
 **需求**：用户付款 → 调用 PSP 扣款（charge） → 记账 → 卖家结算（settlement）/打款（payout）；**不能重复扣款、不能丢钱**；对账（reconciliation）；退款；多币种（可砍）；审计（audit）。非功能（non-functional）：正确性 >> 延迟；可用性（availability）高但宁可失败也不重复扣。
 
@@ -1547,6 +1584,17 @@ Client ─► Payment API ─(idempotency check)─► Payment Service ──►
 
 ### 3.4 ★ KYC / Identity Verification Platform（你的主场——但按“通用设计题”答） <a id="s3-4"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 多国家、多实体类型的身份验证；多 vendor；人工审核；结果决定账户后果；政策经常变、要能审计和回滚。约束：vendor 慢且有 TPS 上限 | *"Policies change often and must be auditable, and the vendors are slow and rate-limited — those two facts shape everything."* |
+> | 7–32′ 估算 + API + 主流程 | `POST /kyc/submissions` → 202 + case_id；事件进 → 编排器：需求评估 → 政策评估（配置驱动）→ 执行动作 → vendor 网关 → 结果回来再评估 → check / 后果 | *"Submission returns 202 with a case ID; the orchestrator evaluates requirements, then policy from config, then calls vendors through a gateway."* |
+> | 32–41′ 深挖 ① 政策是配置不是代码 | 决定：按国家 × 实体类型的版本化配置，可预览、可回滚。放弃：每个国家写一套代码。代价：配置本身要校验和审批。改的信号：配置开始写出 if-else | *"Policy is versioned config with preview and rollback, so a new market is a config change, not a code change."* |
+> | 41–50′ 深挖 ② vendor 慢且限流 | 决定：持久化 case 状态；被限流就落库 + 延迟事件 + jitter 退避；确定性分桶做多 vendor 分流和灰度。放弃：同步调用 vendor。代价：用户等得更久 | *"Throttled calls are persisted and retried later with jitter, and deterministic bucketing lets us shift traffic between vendors."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：执行后果前重读当前状态，宁可晚限制也不错限制。不做：一上来讲内部架构。指标：vendor 限流率、人审队列长度、到期未完成的 case 数 | *"Before applying a consequence I re-read current state. I'd watch vendor throttling, review-queue depth, and overdue cases."* |
+> | 57–60′ 总结 | 政策是配置；外部依赖异步化；正确性和审计优先于延迟 | *"Config-driven policy, async vendors, and auditability over latency."* |
+
 > 面试官问“Design a KYC system”时，**先按通用题设计**，再在深挖时自然引入真实经验。不要一上来背内部架构。第 4 节讲“设计你做过的系统”的另一种问法。
 
 **需求**：卖家在多个国家注册、按国家/实体类型（entity type）/风险收集并验证身份（个人证件、公司注册、银行账户归属）；多 vendor；人工审核（manual review）；结果决定账户后果（consequence）（限制收款/上架）；周期性复审（periodic re-verification）；政策（policy）频繁变更且需可审计、可回滚（rollback）。非功能：正确性与可审计 > 延迟；外部 vendor 慢且有 TPS 上限；PII 安全。
@@ -1601,6 +1649,17 @@ Event bus ─► Intake consumers (filter irrelevant events, isolate batch vs re
 
 ### 3.5 ★ Workflow Orchestration Engine / Distributed Job Scheduler <a id="s3-5"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 多步骤工作流（等回调、定时器、人工步骤）；重试与超时；worker 崩了能继续；百万级并发实例 | *"The key requirement is that a workflow survives a worker crash and resumes at the right step."* |
+> | 7–32′ 估算 + API + 主流程 | `start / signal / GET`；History 服务按 workflow_id 分片，同一事务写 history + 任务；Matching 服务放任务队列，worker 拉取；Timer 服务按时间桶扫描 | *"History is sharded by workflow ID and written in the same transaction as the next task, so nothing is lost between steps."* |
+> | 32–41′ 深挖 ① 持久化执行 | 决定：每步完成写 append-only history，任务超时重新派发，步骤必须幂等。放弃：只在内存里跑。代价：每步多一次写；业务方要把步骤写成幂等 | *"Every step is recorded before moving on; a crashed task times out and is redispatched, so steps must be idempotent."* |
+> | 41–50′ 深挖 ② 队头阻塞与洪峰 | 决定：按紧急程度分队列，每个任务带 delay tolerance，快到上限就提升（aging）；海量同时到期加 jitter。放弃：一个 FIFO。代价：可延后的任务跑得更晚 | *"Separate urgent and delayable queues with aging, so long jobs can't starve urgent ones."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：任务超出执行上限就杀掉并通知提交方。不做：组织已有 Temporal 时自建引擎。指标：队列积压、定时器延迟、超出等待上限的任务数 | *"If the org already runs Temporal, I'd adopt it. I'd watch queue backlog, timer lag, and tasks past their wait bound."* |
+> | 57–60′ 总结 | 难点在步骤幂等和业务状态怎么对应工作流状态，不在引擎本身 | *"The real design work is step idempotency and mapping business state to workflow state."* |
+
 **需求**：定义多步骤工作流（workflow；含等待外部回调（callback）、定时器（timer）、人工步骤）；步骤重试（retry）与超时（timeout）；持久化，可在 worker 崩溃后继续；定时任务（cron）与一次性延迟任务；可观测（每个实例在哪一步）；百万级并发实例。
 
 **API**
@@ -1653,6 +1712,17 @@ Clients ─► Frontend ─► History service (sharded by workflow_id; owns sta
 
 ### 3.6 ★ Webhook Delivery Platform <a id="s3-6"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 向成千上万第三方 endpoint 投递；至少一次；签名；重试最长 3 天；慢或坏的 endpoint 不能拖垮别的租户 | *"The defining requirement is that one bad endpoint can't hurt anyone else."* |
+> | 7–32′ 估算 + API + 主流程 | 订阅 API；事件 → fan-out 匹配订阅 → delivery 行 + 按 endpoint 分区的队列 → dispatcher（并发上限、超时、熔断）→ 成功标记，失败按退避重试 → DLQ | *"Fan-out writes delivery rows into per-endpoint partitions, and dispatchers cap concurrency per endpoint."* |
+> | 32–41′ 深挖 ① 隔离 | 决定：按 endpoint 分区 + 并发上限，坏 endpoint 只积压自己的队列。放弃：所有租户共用一个队列。代价：分区多、调度更复杂 | *"A slow endpoint only backs up its own partition."* |
+> | 41–50′ 深挖 ② 顺序与重复 | 决定：默认不保证顺序；客户用 event_id 去重、用 timestamp 处理乱序；需要时按 key 串行。放弃：全局有序。代价：客户要自己处理乱序 | *"I don't guarantee ordering by default; customers dedupe on event ID, and per-key ordering is opt-in because it costs throughput."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：重试 3 天后进 DLQ、停用 endpoint、通知客户，客户可以手动重放。不做：exactly-once。指标：各 endpoint 积压、投递成功率、被停用的 endpoint 数 | *"After three days it goes to the DLQ and the customer can replay. I'd watch per-endpoint backlog and success rate."* |
+> | 57–60′ 总结 | 隔离优先；把重复和乱序交给有 event_id 的客户处理 | *"Isolation first, and duplicates and ordering handled by the customer with event IDs."* |
+
 **需求**：向成千上万第三方 endpoint 投递（delivery）事件；至少一次（at-least-once）；按订阅（subscription）过滤；签名（signature）防伪；失败重试（retry）最长 N 天；**慢/坏 endpoint 不能拖垮其他租户**；客户可查看投递日志并手动重放。
 
 **API**
@@ -1687,6 +1757,17 @@ Internal events ─► Fan-out service (match subscriptions) ─► delivery row
 
 ### 3.7 ★ Feature Flag & Dynamic Config Platform（含 policy-as-config） <a id="s3-7"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 按用户 / 百分比 / 属性定向；秒级生效、不发代码；SDK 本地求值；审计、审批、回滚；一个错误配置不能打挂全站 | *"The biggest risk isn't latency, it's one bad config taking down every service at once."* |
+> | 7–32′ 估算 + API + 主流程 | 控制面（校验、审批、版本化）→ 版本化存储 → 分发（CDN / 流 / relay）→ SDK 本地缓存、进程内求值、磁盘上存 last-known-good | *"SDKs evaluate in-process from a local cache, so the control plane can be down and flags still work."* |
+> | 32–41′ 深挖 ① 安全发布 | 决定：schema 校验 + staged rollout（先 1% 或一个 region）+ 错误率上升自动回滚。放弃：改完立刻全量生效。代价：生效变慢几分钟 | *"Every change goes through schema validation and a staged rollout with automatic rollback on error rate."* |
+> | 41–50′ 深挖 ② 一致性与分桶 | 决定：`hash(flag_key + user_id) % 100` 让同一用户稳定；配置最终一致，要同时切多个 flag 时用同一版本快照。放弃：强一致推送。代价：几秒内不同实例看到不同版本 | *"Deterministic hashing keeps a user stable, and flags that must switch together ship in one versioned snapshot."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：分发挂了 SDK 用 last-known-good 继续跑。不做：请求路径上调远程服务求值。指标：配置传播延迟、SDK 求值错误、发布后错误率 | *"I won't put a network call on the request path. I'd watch propagation lag and post-change error rates."* |
+> | 57–60′ 总结 | 本地求值保可用；分阶段发布控制爆炸半径 | *"Local evaluation for availability, staged rollout to limit blast radius."* |
+
 **需求**：创建 flag/配置；按用户/百分比/属性定向；秒级生效且**不发布代码**；服务端 SDK 本地求值（local evaluation）（低延迟、控制面（control plane）挂了仍能工作）；审计、审批、回滚（rollback）；配置 schema 校验，防止一个错误配置打挂全站。
 
 **API**
@@ -1718,6 +1799,18 @@ UI/API ─► Control plane (validation, approvals, versioning) ─► Config st
 ---
 
 ### 3.8 ★ News Feed（Meta 高频，你的短板，必须练熟） <a id="s3-8"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 发帖、看 feed、分页；读远多于写；feed 延迟 < 200 ms；新帖秒级出现即可 | *"Reads dominate, the feed must load in under 200 milliseconds, and a new post can take seconds to appear."* |
+> | 7–12′ 估算 | 500M DAU × 10 次刷新 ≈ 60K QPS 均值、峰值 150K+；写 5–10K QPS | *"About 60K reads a second on average and 150K at peak, against 5 to 10K writes."* |
+> | 12–32′ API + 主流程 | `POST /posts`、`GET /feed?cursor=`；发帖 → 异步 fan-out 把 post_id 推进粉丝的 feed cache；读 → 取预计算 ID + 合并大 V 帖子 → 排序 → hydrate | *"Posts fan out asynchronously into followers' caches; reads merge celebrity posts, rank, and hydrate."* |
+> | 32–41′ 深挖 ① push / pull / 混合 | 决定：普通作者 push、大 V（>1M 粉）读时 pull，只给活跃用户 fan-out。放弃：全 push（大 V 写放大）或全 pull（读太慢）。代价：读路径多一次合并 | *"Push for normal authors, pull for celebrities, and only fan out to active users."* |
+> | 41–50′ 深挖 ② 什么时候排序 | 决定：fan-out 时存候选 + 便宜的预计算分数，打开时对有上限的候选做最后一轮排序，短 TTL 缓存。放弃：只在写时排（顺序会旧）。代价：打开时多一点延迟 | *"A capped final ranking pass runs when the feed opens, cached with a short TTL."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：排序挂了返回缓存候选按时间倒序；fan-out 积压时先保读。不做：给不活跃用户 fan-out。指标：feed p99 延迟、fan-out 队列积压、cache 命中率 | *"If ranking is down, I serve cached candidates newest-first rather than fail the feed."* |
+> | 57–60′ 总结 | 混合 fan-out 换读延迟；排序可降级 | *"Hybrid fan-out for read latency, and ranking that degrades instead of failing."* |
 
 **需求**：用户发帖；关注者看到按时间/排序的 feed；分页；规模 ~10^8–10^9 DAU；读远多于写；feed 延迟 <200 ms；新帖可容忍秒级延迟出现。
 
@@ -2250,6 +2343,18 @@ public class Base58
 
 ### 3.11 ★ Distributed Unique ID Generator（分布式唯一 ID 生成器） <a id="s3-11"></a> [↑ 目录](#toc)
 
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 每秒几十万个、64 位、大致按时间递增、允许空洞、99.999% 可用；会不会给用户看 | *"I'd confirm the peak rate, whether IDs must be strictly monotonic, and whether customers see them."* |
+> | 7–20′ 估算 + 选型 | UUIDv4 做主键会页分裂；单库自增是单点；剩下号段模式和 Snowflake | *"UUIDv4 causes page splits as a primary key and a single counter is a single point of failure, so it's segments or Snowflake."* |
+> | 20–32′ 主流程 | Snowflake：1 位符号 + 41 位毫秒时间戳 + 10 位机器号 + 12 位序号，本地算，不走网络；机器号启动时向 ZooKeeper / etcd 注册 | *"Snowflake is computed locally: 41 bits of time, 10 of worker ID, 12 of sequence."* |
+> | 32–41′ 深挖 ① 时钟回拨 | 决定：≤ 5 ms 就等；更大就拒绝发号、报警、下线；启动时比对上次写到 ZooKeeper 的时间。放弃：回拨时继续发号。代价：这台机器暂时不可用，其他机器接流量 | *"A small rollback I wait out; a large one takes the node out, because a duplicate ID is worse than a missing node."* |
+> | 41–50′ 深挖 ② 号段 + 双缓冲 | 决定：一次向数据库要一段号，用到一定比例就异步加载下一段；用得快就步长 ×2。放弃：每次取号都访问数据库。代价：宕机丢一段号（允许空洞） | *"Segments with a double buffer: the next range loads in the background, and the step doubles when ranges run out fast."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：发号器停 = 下单停，所以不能是单点。不做：严格连续的 ID。对外单号要混淆。指标：时钟回拨次数、号段剩余量、取号延迟 | *"I won't promise gap-free IDs. I'd watch clock rollbacks, remaining segment capacity, and allocation latency."* |
+> | 57–60′ 总结 | 按需求选：要单调选号段，要无依赖选 Snowflake | *"Segments when I need monotonic IDs, Snowflake when I want no runtime dependency."* |
+
 > 来源：小红书「艾坤日记」《场景题8：如何设计一个分布式唯一ID生成器》（2026-11-01，13 页图文）+ 作者在评论区的更正 + Grokking *Modern System Design Interview* 的 Sequencer 一章（含「Design of a Unique ID Generator」，原 §3.10 #22 的课程要点已并入本节）。行为细节按美团 Leaf 开源实现核对过；原帖有两处错误，见本节「原帖纠错」，**面试照本节说，不要照原帖说**。
 
 **这题考什么（一句话）**：分库分表（sharding：一张大表拆到很多个数据库里）之后，单个数据库的自增主键（AUTO_INCREMENT：数据库自动给新行编 1、2、3…）就不能用了，因为每个库都会从 1 开始编、彼此重复。所以要一个独立的服务，给全公司每一笔订单、支付流水发一个**全局唯一、大致按时间递增、64 位整数**的 ID。
@@ -2458,6 +2563,18 @@ public synchronized long nextId()
 </small>
 
 ### 3.12 ★ Top-K / Trending（实时热门榜：最近一小时最热的 K 个） <a id="s3-12"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 最近 1 小时、每分钟刷新、可以近似；1M 事件/秒，1 亿个不同 item/小时，K ≤ 100 | *"Last hour, refreshed every minute, approximate is fine — billing would be a different answer."* |
+> | 7–12′ 估算 | 精确计数 1 亿 × 60 B ≈ 6 GB，分 32 个分区放得下；滑动窗口和多维度会再乘上去 | *"Exact counts are about six gigabytes, which fits once partitioned, so I start exact."* |
+> | 12–32′ 主流程 + 演进 | v1 小规模直接 `ZINCRBY`；百万级：Kafka 按 itemId 分区 → Flink 窗口计数 → 每个分区大小为 k 的小顶堆 → 合并 → 每个窗口写新的 Redis key 再切指针 | *"I partition by item ID so each item is counted in one place, keep a size-k heap per partition, and merge."* |
+> | 32–41′ 深挖 ① 合并为什么精确 | 决定：按 itemId 分区，全局前 K 一定在某个分区的本地前 K 里。放弃：随机或按 userId 分区（会漏掉每个分区都不高、加起来很高的 item）。代价：爆款压在一个分区 → 两阶段聚合 | *"The merge is exact because no item is split across partitions; a hot item gets two-phase aggregation."* |
+> | 41–50′ 深挖 ② 滑动窗口与迟到数据 | 决定：一分钟一个桶，加最新的、减最旧的；watermark = 最大事件时间 − 允许乱序，更晚的走旁路输出。放弃：无限等迟到数据。代价：等得越久越准，但榜单越旧 | *"The watermark bounds how long I wait; later events go to a side output and are corrected afterwards."* |
+> | 50–57′ 失败 + 不做什么 | 损失边界：流处理挂了，API 继续读上一个完整窗口的 key。不做：v1 就上 Flink。指标：窗口输出延迟、迟到事件比例、最热分区的消费积压 | *"If the pipeline stalls, the API keeps serving the last complete window. I'd watch output lag, late-event rate, and the hottest partition's backlog."* |
+> | 57–60′ 总结 | 先精确、规模逼出来再近似；读路径不碰流处理 | *"Exact until scale forces approximation, and the read path never touches the stream."* |
 
 > **题目（EN）**: *"Design a service that shows the top K most-viewed items (videos, products, hashtags) over the last hour, updated every minute, at about one million view events per second."*
 >
