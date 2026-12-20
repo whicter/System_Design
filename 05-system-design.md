@@ -2059,6 +2059,54 @@ public class Base58
   - Explore 在首页 feed 路径之外：慢了或挂了都不影响首页。*"Explore is retrieve-then-rank: ANN over embeddings plus a few other candidate sources gives a few thousand posts, a light model cuts to hundreds, and a heavy multi-outcome model picks the grid."*
 - **自动 alt text（视觉语言模型）**：上传后异步对每个帖子跑一次，存进帖子元数据；作者自己写了就替换；要过内容政策检查；**失败永远不阻塞发帖**——和 §3.8 “模型特征只在发帖时异步算一次”是同一原则。
 
+**43. Like System（高并发点赞）** <a id="sd-43"></a>
+
+> **题目（EN）**: *"Design a like system: users can like and unlike a post, a user counts at most once, everyone sees a near-real-time total, and tens of thousands of people may like the same post in one second."*
+>
+> 来源：小红书「面试官问：高并发点赞怎么设计？」（码首是粘，2026-12-02，视频）。五件事的拆法、缓存 + 队列 + 批量落库、两道去重、状态字段、对账来自视频；估算、“先写 Kafka”的主流程、计数分片和 60 分钟讲法是补全的。和视频不同的地方见下面的表。
+
+| 时间 | 讲什么 | Say it |
+|---|---|---|
+| 0–7′ 需求 | 点赞、取消、总数、我点过没有；一人最多算一次；总数可以晚一两秒 | *"The total may lag a second or two, but one user never counts twice."* |
+| 7–12′ 估算 | 峰值 5 万次/秒；每批 500 条 → 100 批/秒 | *"Batching turns fifty thousand writes a second into about a hundred batches."* |
+| 12–32′ 主流程 | Kafka 收下就算成功 → 消费者把记录和计数放同一个事务 → 刷新 Redis | *"Kafka is the durable write; one transaction updates the like and its count; Redis is only a view."* |
+| 32–50′ 深挖 | ① 重复和乱序 ② 热门帖子 ③ 缓存和数据库对不上 | *"Only a real state change moves the count, so replays are harmless."* |
+| 50–60′ 失败 + 总结 | Redis 挂了读慢，不丢赞；消费积压，总数变旧 | *"If Redis dies, I lose speed, not likes."* |
+
+- **先拆开**：点赞不是“加一减一”，是五件事：高并发写入、实时计数、去重、可撤销、最终一致。**“谁点了”（关系）和“总共多少”（计数）分开存**。
+- **估算**：峰值 5 万/秒、每批 500 条是视频画面上的数字。假设平均 1 万/秒 → 约 8.6 亿次/天，每行约 50 B → 约 43 GB/天。
+- **API**：`PUT /posts/{id}/like`、`DELETE /posts/{id}/like`、`GET /posts/{id}/likes` → `{count, likedByMe}`。请求说的是**目标状态**，不是“切换一下”，所以重试是安全的。
+- **数据模型**（都按 `user_id` 分片）：
+  - `likes(user_id, post_id, status, updated_at)`，主键 `(user_id, post_id)`，一个人对一条帖子只有一行。
+  - `like_counts(post_id, shard_id, count)`，每个分片只记本分片用户贡献的数，总数 = 各分片相加。
+
+![点赞：Kafka 收下即持久；消费者在一个事务里更新记录和计数，再刷新 Redis；读走缓存|900](img/43-like-system.svg)
+
+- **写（1–7）**：App 先把红心点亮 → Like service 写 Kafka（key = user ID），**Kafka 确认后才返回成功** → 消费者攒一批，在一个本地事务里更新 `likes`，只有状态真的变了才改 `like_counts` → 提交后把这个分片的计数**绝对值**写进 Redis。
+- **读（A、B）**：总数从 Redis 读各分片相加，热门帖子在服务本地再缓存 1 秒；没命中才查数据库。“我点过没有”按主键查 `likes`；刚点完、消费者还没处理时，用一个短 TTL 的 `pending:{user}:{post}` 覆盖，避免刷新后红心消失。
+
+**深挖**
+- **① 重复和乱序**：同一个用户的操作进同一个 Kafka 分区，先点后取消的顺序不会乱。消息重复消费时状态没变，计数变化就是 0。
+- **② 热门帖子**：按 user ID 分区，一条爆款帖的点赞自然分散到所有分区；计数也是分片的（[分片计数器](#h15)），每个分片只有一个消费者在写，没有几万人抢同一行。
+- **③ 缓存和数据库对不上**：Redis 存的是绝对值，重复写也不会多加，漏写一次下次更新就补上。再加定时对账和带随机抖动的 TTL，**以数据库为准**。
+
+**视频方案哪里会被追问**
+
+| 视频的说法 | 问题 | 怎么答 |
+|---|---|---|
+| 先写缓存，再把事件丢进队列 | 写完缓存、发队列之前崩溃 → 这个赞没落库；用户重试时又被“已在集合里”拒绝 | 先写 Kafka，Redis 只是它的结果 |
+| `INCR` 原子，所以“不丢、不重、不乱” | 原子只防并发覆盖；同一请求重试两次照样加两次 | 只有状态真的变了才改计数 |
+| 缓存里一个集合存所有点过的人 | 上百万人的集合是大 key，又是热 key | 按用户查“我点过没有”，不存整条帖子的名单 |
+| 取消改状态，“每次操作都有痕迹” | 一行只留最后的状态；再次点赞如果还用插入，会撞唯一索引 | 用 upsert 改状态；要完整历史就看 Kafka 或审计日志 |
+| 对账和过期重载都以数据库为准 | 队列还有积压时数据库是旧的，会把总数改小 | 等消费追上、或比对同一时间点的数据再修正 |
+
+- **失败与运维**：Redis 挂了 → 回源数据库，限流并合并相同查询；Kafka 不可用 → 返回失败，App 把红心退回去。看这些指标：消费延迟、对账偏差、缓存命中率。
+- **不做**：余额、库存不能照搬这套（[§3.3](#s3-3)）；“谁赞过”的完整列表要另建按 `post_id` 的索引，v1 不做。
+- **追问**
+  - *"Why not write to the database directly?"* → *"At low traffic I would: one upsert and a count in a transaction. At fifty thousand a second on one post, the count row becomes a lock queue, so I buffer, batch and shard it."*
+  - *"The user likes, unlikes and likes again quickly?"* → *"Keyed by user, the events stay in order, and the row ends at the last state. Each real change moves the count by one."*
+  - *"Why store an absolute value in Redis instead of INCR?"* → *"Writing the same value twice is harmless; incrementing twice is a wrong count."*
+
 #### 实时更新 <a id="s3-9-realtime"></a> [↑ 目录](#toc)
 
 **10. Chat / Messaging** <a id="sd-10"></a>
@@ -2769,7 +2817,7 @@ public class SpaceSaving
 #### 热点、重算与上线 <a id="h15"></a> [↑ 目录](#toc)
 
 - **热点 item（hot key / skew）**：按 itemId 分区意味着一个爆款的全部流量压在一个分区。**两阶段聚合（two-phase aggregation）**：第一阶段 key 加随机后缀 `itemId#0..7`，分散到 8 个任务各自计数；第二阶段按 itemId 再聚合一次，然后才进入本地 top-k。因为第二阶段又回到“一个 item 一个地方”，合并仍然精确。
-- **单个热点计数（大 V 帖子的点赞 / 浏览）= 分片计数器（sharded counter）**（Grokking 课程）：这和“选出前 K 名”是两个问题。一个计数器拆成 N 个分片，写随机 / 轮询 / 按负载落到某个分片，**定期汇总后缓存总数**（读到的是略旧的值）。分片数按预期写量估（作者粉丝数），再按实测增减；分片越多写越便宜、读越贵。**只适合可以最终一致的计数**——余额、库存不能这么做。
+- **单个热点计数（大 V 帖子的点赞 / 浏览）= 分片计数器（sharded counter）**（Grokking 课程）：完整的点赞系统见 [#43](#sd-43)。这和“选出前 K 名”是两个问题。一个计数器拆成 N 个分片，写随机 / 轮询 / 按负载落到某个分片，**定期汇总后缓存总数**（读到的是略旧的值）。分片数按预期写量估（作者粉丝数），再按实测增减；分片越多写越便宜、读越贵。**只适合可以最终一致的计数**——余额、库存不能这么做。
 
 ![分片计数器：拆分热点 key，定期汇总](img/18-sharded-counters.svg)
 
