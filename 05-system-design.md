@@ -2070,6 +2070,11 @@ public class Base58
 - **估算**：8,000 万 DAU、每人每天 1 个文档（文本 100 KB，30% 带 800 KB 图片，2% 带 3 MB 视频）→ 约 32 TB/天，总带宽约 18 Gbps。
 - **AI 写作建议和协作者抢同一段文字**：用户接受的 AI 修改**和手打的编辑走同一个操作队列**；如果目标文字在这期间被别人改了，就退回给用户重新确认，不盲目覆盖。AI 只能读请求者有权限的内容，缓存按用户和权限范围分 key。
 - *"Each active document gets its own operation queue with a single logical sequencer, replicated so it can fail over. An accepted AI suggestion is just another operation through that queue — if its target range changed, I bounce it back to the user rather than overwrite a collaborator."*
+- **轻量版：多台设备同时改一个有序列表（共享歌单）**（小红书「System Design拆解 - Spotify如何歌单同步」（Harold Z.，2026-12-17，视频）；例子：手机和电脑在同一秒往一个 1 万首的健身歌单里各加一首歌）：
+  - **直接做法（歌单那一行存一个大数组 `playlist 9: [t1, t2, … t10000]`）的两个问题**：加一首歌要读出全部 1 万个、追加、再整个写回，歌单越长越重；两台设备同时读到同一个数组、各加一首，后写的覆盖先写的，有一首歌凭空消失（最后写入者胜（last write wins））。
+  - **改成一张 `playlist_tracks` 表，每首歌一行**：`(playlist, track, position, added_at)`。加歌 = 插入一行，删歌 = 删一行；1 万首和 10 首成本一样；两台设备同时加歌就是两次互不相干的插入。画面上的插入是 `INSERT (9, song_A, 100010)` 和 `INSERT (9, song_B, 100020)`，position 之间留了间隔。
+  - 视频留的追问：把一首歌拖到第 3 和第 4 首中间，难道要把后面几千行的 position 都改一遍？视频没给答案；首屏唯一一条评论的答法是**先分配有间隔的序号，中间插入太多再重排**（与画面上 10、20 和 100010、100020 的间隔一致）。拖动时取前后两首 position 的中间值，只改被拖的那一行；某处间隔用完才重排这个歌单。上面 CRDT 那条“位于邻居之间的位置（如 1.5）”是同一个思路。
+  - *"Not one big array: whole reads and writes are slow, and concurrent writers overwrite each other. A playlist_tracks table has one row per track with position and added_at, so adds and removes are single-row and concurrent edits don't collide. Positions are spaced out, so a drag only rewrites the moved row; I renumber a playlist only when a gap runs out."*
 
 ![协同编辑：位置漂移问题，OT vs CRDT](img/17-collab-editing-ot-crdt.svg)
 
