@@ -1522,6 +1522,12 @@ Producers ─► Notification API ─► (dedupe on idempotency_key) ─► DB
   - **API 幂等和 provider 调用是两回事**：调用 provider 超时可能已经发出 → 用 provider 的幂等支持，或查投递回执（delivery report）再决定。面试官最想听到的追问：*"What if the retry succeeds but the first attempt also did?"*
   - 运维：告警看**最老消息的年龄**、投递延迟、provider 错误率、重试量；多次失败进 DLQ，并有**安全的重发路径**。
   - *"The API returns 202 once the notification is durably stored; an outbox keeps the DB write and the queue publish from diverging, workers dedupe because the relay can publish twice, and the provider call carries its own idempotency key."*
+- **实时事件通知：在线走长连接，离线走系统推送，先存后推**（小红书「System Design拆解 - Tinder如何配对通知」（Harold Z.，2026-11-26，视频）；例子：5,000 万日活的约会 App，两人互相右滑后要让双方都知道）：
+  - **为什么不让 App 轮询（polling）**：每隔几秒问一次“有新配对吗”，5,000 万用户里绝大部分回答是“没有”，服务器白忙；问得慢一点通知就晚；App 关了就根本不会再问，这条配对用户永远不知道。
+  - **三种情况**：App 开着 → 服务器经 WebSocket 长连接直接推，马上弹出；App 关了 → 长连接已断，走 APNs / FCM（苹果、谷歌的推送服务），锁屏弹通知；推送没送到 → 配对在推送之前就已写进配对数据库，用户下次打开 App 时把错过的配对拉下来。
+  - **配对服务只往 Kafka 发一个配对事件**，通知、聊天、分析服务各自消费，配对服务不直接调用它们。
+  - 视频留的追问：几千万人同时在线，服务器怎么知道对方的长连接在哪一台机器上？答法见 [#10 Chat](#sd-10) 的连接注册表（user → WebSocket 服务器）。
+  - *"Online users get a real-time push over WebSocket; offline users get APNs or FCM. The match is stored before any push, so a failed push loses nothing — the app pulls missed matches on next open. The match service only publishes an event to Kafka; notification, chat and analytics each consume it."*
 
 **Staff 扩展**：送达率与延迟 SLO 分类别；模板版本化（template versioning）与审核；“通知”与“业务状态”解耦（decouple）——**邮件发送成功不代表任务状态正确**（你的第 14 章观点）；成本（SMS 昂贵）→ 渠道降级（graceful degradation）策略。
 
