@@ -79,6 +79,15 @@
     - [窗口与迟到数据：滚动 / 滑动 / watermark](#h14)
     - [热点、重算与上线](#h15)
     - [追问 & 英文回答](#h16)
+  - [3.13 ★ Tinder：滑卡、配对、配对通知](#s3-13)
+    - [主流程：滑动 → 原子置位 → 配对 → 通知](#s3-13-flow)
+    - [深挖](#s3-13-deep)
+  - [3.14 ★ Spotify：歌单编辑、多设备同步、播放](#s3-14)
+    - [主流程：编辑 → 版本 +1 → 其他设备按版本补 → 播放](#s3-14-flow)
+    - [深挖](#s3-14-deep)
+  - [3.15 ★ 百万用户广播推送：10 分钟发完、不丢不重](#s3-15)
+    - [主流程：拆批 → 过滤和去重 → 按供应商限速发送](#s3-15-flow)
+    - [深挖](#s3-15-deep)
 - [4. 把我做过的系统当设计题来讲](#s4)
 - [5. 资源](#s5)
   - [附：练习方法](#h5)
@@ -1522,14 +1531,14 @@ Producers ─► Notification API ─► (dedupe on idempotency_key) ─► DB
   - **API 幂等和 provider 调用是两回事**：调用 provider 超时可能已经发出 → 用 provider 的幂等支持，或查投递回执（delivery report）再决定。面试官最想听到的追问：*"What if the retry succeeds but the first attempt also did?"*
   - 运维：告警看**最老消息的年龄**、投递延迟、provider 错误率、重试量；多次失败进 DLQ，并有**安全的重发路径**。
   - *"The API returns 202 once the notification is durably stored; an outbox keeps the DB write and the queue publish from diverging, workers dedupe because the relay can publish twice, and the provider call carries its own idempotency key."*
-- **百万人广播：10 分钟发完、不漏不重、不半夜吵醒人**（小红书「系统设计面试 百万用户推送怎么不丢不重？」（Chen，2026-11-24，视频）；例子：你关注的比赛开始了，要通知 100 万人）：
+- **百万人广播：10 分钟发完、不漏不重、不半夜吵醒人**（小红书「系统设计面试 百万用户推送怎么不丢不重？」（Chen，2026-11-24，视频）；完整解答见 [§3.15](#s3-15)；例子：你关注的比赛开始了，要通知 100 万人）：
   - **先问清“10 分钟”指什么**：是交给推送服务（APNs / FCM、短信和邮件供应商），还是用户真的收到（作者在笔记正文里提的）。算量：100 万条 / 10 分钟 ≈ 每秒 1,700 条。
   - **预处理层多做两件事**：查用户偏好，关掉这一类的不发；**查时区，半夜的压到早上再发**；再填模板。
   - **广播不能一个请求里带 100 万个用户**：fan-out 先把名单按批拆开，比如 1,000 人一批、每批一个独立任务，很多 worker 并行处理；一共 1,000 批，看完成了多少批就知道进度。
   - **幂等键 = 活动 ID + 用户 ID**：发之前查这个 ID 是不是已经发过（重试时“发成功了但确认丢了”会让用户收到两条）。队列一般只保证至少一次，去重必须自己做。
   - **两个运维开关**：第三方告诉你设备已失效（换手机、卸载 App）时及时清掉，不然每次都白发；再加一个**总开关**，发现内容发错了能在发到一半时紧急停下。
   - *"For a million-user broadcast I split the audience into batches of a thousand, one task each, so many workers run in parallel and progress is just batches done. The dedupe key is campaign ID plus user ID. Preprocessing drops opted-out users and holds night-time sends until morning, and there's a kill switch to stop a bad campaign halfway."*
-- **实时事件通知：在线走长连接，离线走系统推送，先存后推**（小红书「System Design拆解 - Tinder如何配对通知」（Harold Z.，2026-11-26，视频）；例子：5,000 万日活的约会 App，两人互相右滑后要让双方都知道）：
+- **实时事件通知：在线走长连接，离线走系统推送，先存后推**（小红书「System Design拆解 - Tinder如何配对通知」（Harold Z.，2026-11-26，视频）；完整解答见 [§3.13](#s3-13)；例子：5,000 万日活的约会 App，两人互相右滑后要让双方都知道）：
   - **为什么不让 App 轮询（polling）**：每隔几秒问一次“有新配对吗”，5,000 万用户里绝大部分回答是“没有”，服务器白忙；问得慢一点通知就晚；App 关了就根本不会再问，这条配对用户永远不知道。
   - **三种情况**：App 开着 → 服务器经 WebSocket 长连接直接推，马上弹出；App 关了 → 长连接已断，走 APNs / FCM（苹果、谷歌的推送服务），锁屏弹通知；推送没送到 → 配对在推送之前就已写进配对数据库，用户下次打开 App 时把错过的配对拉下来。
   - **配对服务只往 Kafka 发一个配对事件**，通知、聊天、分析服务各自消费，配对服务不直接调用它们。
@@ -2077,7 +2086,7 @@ public class Base58
 - **估算**：8,000 万 DAU、每人每天 1 个文档（文本 100 KB，30% 带 800 KB 图片，2% 带 3 MB 视频）→ 约 32 TB/天，总带宽约 18 Gbps。
 - **AI 写作建议和协作者抢同一段文字**：用户接受的 AI 修改**和手打的编辑走同一个操作队列**；如果目标文字在这期间被别人改了，就退回给用户重新确认，不盲目覆盖。AI 只能读请求者有权限的内容，缓存按用户和权限范围分 key。
 - *"Each active document gets its own operation queue with a single logical sequencer, replicated so it can fail over. An accepted AI suggestion is just another operation through that queue — if its target range changed, I bounce it back to the user rather than overwrite a collaborator."*
-- **轻量版：多台设备同时改一个有序列表（共享歌单）**（小红书「System Design拆解 - Spotify如何歌单同步」（Harold Z.，2026-12-17，视频）；例子：手机和电脑在同一秒往一个 1 万首的健身歌单里各加一首歌）：
+- **轻量版：多台设备同时改一个有序列表（共享歌单）**（小红书「System Design拆解 - Spotify如何歌单同步」（Harold Z.，2026-12-17，视频）；完整解答见 [§3.14](#s3-14)；例子：手机和电脑在同一秒往一个 1 万首的健身歌单里各加一首歌）：
   - **直接做法（歌单那一行存一个大数组 `playlist 9: [t1, t2, … t10000]`）的两个问题**：加一首歌要读出全部 1 万个、追加、再整个写回，歌单越长越重；两台设备同时读到同一个数组、各加一首，后写的覆盖先写的，有一首歌凭空消失（最后写入者胜（last write wins））。
   - **改成一张 `playlist_tracks` 表，每首歌一行**：`(playlist, track, position, added_at)`。加歌 = 插入一行，删歌 = 删一行；1 万首和 10 首成本一样；两台设备同时加歌就是两次互不相干的插入。画面上的插入是 `INSERT (9, song_A, 100010)` 和 `INSERT (9, song_B, 100020)`，position 之间留了间隔。
   - 视频留的追问：把一首歌拖到第 3 和第 4 首中间，难道要把后面几千行的 position 都改一遍？视频没给答案；首屏唯一一条评论的答法是**先分配有间隔的序号，中间插入太多再重排**（与画面上 10、20 和 100010、100020 的间隔一致）。拖动时取前后两首 position 的中间值，只改被拖的那一行；某处间隔用完才重排这个歌单。上面 CRDT 那条“位于邻居之间的位置（如 1.5）”是同一个思路。
@@ -2788,6 +2797,416 @@ public class SpaceSaving
 - **OLAP 存储**：为大量聚合查询优化的分析型数据库，例如 Druid、Pinot、ClickHouse。
 </small>
 
+### 3.13 ★ Tinder：滑卡、配对、配对通知 <a id="s3-13"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 看附近的人、左滑右滑、互相右滑就配对、双方都收到通知；5,000 万 DAU；聊天和付费功能不在范围内 | *"Core loop only: a deck of nearby people, swipes, a match when both swipe right, and both sides told. Chat and payments are out of scope."* |
+> | 7–12′ 估算 | 50 亿次滑动/天 ≈ 5.8 万/秒，峰值约 17 万/秒；配对约 5,000 万/天 ≈ 580/秒 | *"Swipes dominate at about sixty thousand a second; matches are a few hundred a second, so the notification path is small."* |
+> | 12–30′ 主流程 | 卡片：按地理格子预算好一叠候选放缓存；滑动：一对人一行、两个标志位、原子地置位；配对：match 行和 outbox 行同一个事务；通知：Kafka → 在线走 WebSocket，离线走 APNs / FCM | *"One row per pair with two flags, set atomically, so a simultaneous double right-swipe can't be missed or doubled."* |
+> | 30–40′ 深挖 ① 同时右滑 | 决定：pair 行按 (较小 id, 较大 id) 存，条件更新一次返回两个标志。放弃：先查对方再插入（两边同时查都看不到对方，配对丢了）。代价：pair 表行数 = 右滑次数 | *"Check-then-insert loses the match when both swipe at once; a single-row conditional update doesn't."* |
+> | 40–50′ 深挖 ② 通知不丢不重 | 决定：配对先落库再推；match ID 当去重键；App 打开时按“上次看到的位置”拉配对。放弃：只靠推送。代价：多一张 outbox 表 | *"The match row is the truth; push is a hint. If the push is lost, the app pulls missed matches on open."* |
+> | 50–57′ 失败 + 不做什么 | 推送服务挂了不影响滑动；Kafka 积压只会让通知变晚，配对不会丢。不做：v1 跨地区多活。指标：通知延迟 p99、卡片缓存命中率、pair 表写入延迟 | *"If push is down, swiping still works and matches still commit; users just hear about them later."* |
+> | 57–60′ 总结 | 正确性在一行里解决；通知是最终一致的旁路 | *"Correctness lives in one row; notification is an eventually consistent side path."* |
+
+> **题目（EN）**: *"Design Tinder: users see a deck of nearby profiles, swipe right (like) or left (pass), and when two users have both swiped right on each other, both are notified of the match."*
+>
+> ```text
+> GET  /deck?limit=50                      -> [{"userId":"u88","name":"Bob","distanceKm":3}, ...]
+> POST /swipes {"targetId":"u88","direction":"RIGHT"}
+>                                          -> {"matched":true,"matchId":"m_u17_u88"}
+> GET  /matches?since=m_cursor_0193        -> [{"matchId":"m_u17_u88","otherUserId":"u88","createdAt":...}]
+> ```
+>
+> 来源：小红书「System Design拆解 - Tinder如何配对通知」（Harold Z.，2026-11-26，视频），视频只讲配对后怎么通知（要点已并入 [§3.2](#s3-2)）。下面的卡片、滑动存储、同时右滑和估算是按 45–60 分钟面试补全的标准答法。通知部分复用 [§3.2](#s3-2) 和 [#10 Chat](#sd-10) 的连接注册表。
+
+**先问清的需求（scoping）**
+
+| 问什么 | 为什么影响设计 | 默认假设 |
+|---|---|---|
+| 范围：只要滑卡和配对，还是也要聊天、付费（超级喜欢、看谁喜欢我） | 聊天是另一道题（[#10](#sd-10)） | 卡片 + 滑动 + 配对 + 通知 |
+| 规模：DAU、每人每天滑多少 | 滑动是写最多的路径 | 5,000 万 DAU，人均 100 次/天 |
+| 配对要多快让对方知道 | 决定要不要长连接 | 在线秒级；离线下次打开前能看到 |
+| 左滑要不要永久记住 | 决定卡片里能不能再出现这个人 | 记住，不再出现（可以设 90 天过期） |
+| 附近多远、按什么排 | 决定地理索引的粒度 | 用户设定的距离（如 50 km）+ 年龄、性别筛选 |
+| 一致性：同时互相右滑会不会漏配对 | 决定滑动写入怎么做 | 不能漏、不能配两次 |
+
+> EN: *"I'll scope it to the core loop: the deck, swipes, matches and match notifications. Chat and paid features are out. Two things must hold: a mutual right-swipe always produces exactly one match, and both people eventually hear about it."*
+
+**估算（back-of-the-envelope）**
+- 滑动：5,000 万 × 100 = **50 亿次/天 ≈ 5.8 万/秒**，晚上高峰按 3 倍算约 **17 万/秒**。
+- 存储：每次滑动约 40 B（两个 id + 方向 + 时间）→ 每天约 200 GB。左滑占大多数，所以“谁滑过谁”用于卡片过滤时要压缩（见深挖 ③）。
+- 配对：假设右滑约一半、其中 2% 成为配对 → 约 **5,000 万次配对/天 ≈ 580/秒**，每次通知 2 个人 → 约 1,200 条通知/秒。通知路径很小，滑动路径才是规模问题。
+- 卡片：每次取 50 张，人均每天取 2–3 次 → 约 1.5 亿次/天 ≈ 1,700/秒，读的都是预先算好的缓存。
+
+> EN: *"Swipes are the hot path at about sixty thousand a second, peaking near two hundred thousand. Matches are only a few hundred a second, so notification fan-out is small — the design pressure is on the swipe write and the deck read."*
+
+**API**
+- `GET /deck?limit=50`：从缓存里取已经算好的候选；不够了异步补。
+- `POST /swipes {targetId, direction}`：返回 `matched` 和 `matchId`。客户端带 `Idempotency-Key`，弱网重发不会重复计数。
+- `GET /matches?since=<cursor>`：按游标拉配对，App 打开时和收到推送时都调这个。
+
+**数据模型**
+
+| 表 | 主键 / 分区键 | 内容 | 用途 |
+|---|---|---|---|
+| `like_pairs` | `(lo_user, hi_user)`，按这对 id 的哈希分片 | `lo_likes_hi`、`hi_likes_lo` 两个标志，时间 | 判断配对；两个人的滑动落在同一行 |
+| `swipes_by_user` | `(swiper_id, target_id)`，按 swiper 分片 | 方向、时间 | 卡片过滤“已经滑过的人”；异步写 |
+| `matches` | `match_id = hash(lo, hi)`；索引 `(user_id, created_at)` | 两个 user、时间、状态 | 配对的唯一真相，`/matches` 读它 |
+| `outbox` | 自增 id | `match_id`、事件类型 | 和 `matches` 同一个事务写，保证事件不丢 |
+| `profiles` + 地理索引 | `user_id`；地理格子（geohash / S2 cell）→ user 列表 | 资料、位置、筛选条件 | 生成卡片 |
+
+#### 主流程：滑动 → 原子置位 → 配对 → 通知 <a id="s3-13-flow"></a> [↑ 目录](#toc)
+
+![Tinder：一对人一行两个标志位，配对和 outbox 同一事务，之后通知、聊天、分析分别消费|900](img/40-tinder-match-flow.svg)
+
+1–3. **App → 负载均衡（load balancer）→ API 网关 → Swipe service**：网关鉴权、限流（防脚本狂滑）；Swipe service 把这对人按 `(lo, hi) = (min(a, b), max(a, b))` 排序，找到同一行。左滑只写 `swipes_by_user`，不碰 `like_pairs`。
+4. **原子置位**：在这一行上做一次条件更新，把“我喜欢你”那一位置成 1，同时读回两个标志。
+   ```sql
+   INSERT INTO like_pairs (lo_user, hi_user, lo_likes_hi, hi_likes_lo)
+   VALUES ('u17', 'u88', true, false)
+   ON CONFLICT (lo_user, hi_user) DO UPDATE SET lo_likes_hi = true
+   RETURNING lo_likes_hi, hi_likes_lo;
+   ```
+   **两个都是 true → 配对**：同一个事务里插入 `matches`（`match_id` 是唯一键，重复插入直接失败、当成已配对）和一行 `outbox`。返回 `matched: true`，滑的这个人马上看到配对动画。
+5. **Outbox publisher** 读新行。
+6. **发到 Kafka**，key = match ID。消费者各干各的：A 通知服务；B 聊天服务建会话；C 分析。每个都按 match ID 去重。
+7. **通知服务查连接注册表（connection registry）**：对方 App 开着 → 找到他连着的 WebSocket 网关，直接推；没有连接 → 走 APNs / FCM；推送也没到 → 下次打开 App 时 `GET /matches?since=` 拉下来。**配对在推送之前就已经落库**，所以推送丢了只会晚，不会丢。
+
+> EN: *"A right swipe is one conditional upsert on the pair row that returns both flags. If both are set, the same transaction inserts the match and an outbox row. The outbox feeds Kafka; the notification service pushes over the user's open WebSocket if there is one, otherwise APNs or FCM, and the app always reconciles by pulling matches since its last cursor."*
+
+**卡片生成（deck）**
+- 用户的位置按地理格子（geohash 或 S2 cell）索引；生成卡片时取用户所在格子和相邻格子里的候选，按年龄、性别、距离筛选。
+- 过滤已经滑过的人：每个用户一个**布隆过滤器（Bloom filter）**，存在缓存里。说“滑过”可能误判（少量没滑过的人被跳过），但不会把滑过的人再推出来，这正是卡片要的方向。
+- 排序：活跃度、资料完整度、双方都可能喜欢的分数（推荐模型的细节不展开）。
+- **预先算好一叠（约 200 张）放缓存**，`GET /deck` 只读缓存；剩不到 50 张时异步补。位置变化超过一个格子才重算。
+
+> EN: *"The deck is precomputed: candidates from the user's geo cell and its neighbours, filtered by preferences and a per-user Bloom filter of people already swiped, ranked, and cached about two hundred deep. The read path never runs the geo query."*
+
+#### 深挖 <a id="s3-13-deep"></a> [↑ 目录](#toc)
+
+- **① 两个人同时右滑**
+  - 错的做法：“先查对方有没有喜欢我，没有就插入我的喜欢”。Alice 和 Bob 同一毫秒右滑，两边都先查，都看不到对方，都只插入自己的 → **配对永远丢了**。
+  - 对的做法：两个人的喜欢**落在同一行**，用一次条件更新完成“置位 + 读回两个标志”。数据库对单行的更新是串行的，后到的那个一定看到两个都是 1。
+  - 两边都看到两个 1 怎么办（重试、重放）？`match_id = hash(lo, hi)` 是唯一键，第二次插入失败就当已经配对，不会出现两条配对、两次通知。
+  - 用 Redis 也行：`HSET pair:u17:u88 lo 1` 后 `HGETALL` 要放进一段 Lua 脚本里，保证原子；但 Redis 不是持久的真相，配对还是要写数据库。
+  - *"Both likes live in one row, and one conditional update sets my flag and returns both. Row-level serialization means whoever lands second sees both flags, and the match ID is a unique key, so a retry can't create a second match."*
+- **② 通知不丢、不重、不吵**
+  - 不丢：配对和 outbox 同一个事务；推送只是提醒，真相在 `matches` 表，App 打开时按游标补拉。
+  - 不重：消费者按 match ID 去重；APNs 的 `apns-collapse-id`、FCM 的 `collapse_key` 设成 match ID，即使重发，手机上也只显示一条。
+  - 不吵：配对通知是事务类，走高优先级队列；营销类推送有频率上限，不和它抢。
+  - *"Push is a hint, not the record. The app reconciles against the matches table on open, and I set the provider collapse key to the match ID so a duplicate push still shows once."*
+- **③ 滑动数据太大**
+  - 每天 200 GB，绝大部分是左滑。`like_pairs` 只存右滑；左滑只进 `swipes_by_user`（Cassandra 这类宽表，按 swiper 分区，可以设 TTL）和布隆过滤器。
+  - 布隆过滤器大小：一个人滑过 1 万人、误判率 1% 约需 12 KB；5,000 万活跃用户约 600 GB，放 Redis 集群，或按冷热分层（不活跃的用户放回数据库，回来时重建）。
+  - *"Right swipes are the only thing the match path needs. Left swipes go to a TTL'd wide table and a Bloom filter for deck filtering — about twelve kilobytes per user for ten thousand swipes at one percent false positives."*
+- **④ 热门用户**
+  - 一个很受欢迎的人每天收到几十万次右滑：每次右滑都是不同的 pair 行，**不会形成热点行**。
+  - 热的是“他出现在很多人的卡片里”：卡片生成时对曝光次数做上限，既控制他的通知量，也让分发更公平。
+
+**失败与运维**
+- 推送服务（或 APNs / FCM）挂了：滑动和配对照常写，Kafka 积压，恢复后补发；用户最坏是打开 App 才看到。
+- Swipe service 挂一个实例：负载均衡摘掉，客户端带幂等键重试。
+- `like_pairs` 某个分片主库挂：这个分片上的右滑短暂失败，客户端重试；不能退化成“先查后插”的旁路，因为那会漏配对。
+- 指标：右滑写入 p99、配对到通知送出的延迟 p99、outbox 积压、卡片缓存命中率、布隆过滤器误判率抽样。
+
+**不做什么（v1）**：跨地区多活写（两个人通常在同一地区，按地区部署即可）；实时重算卡片（预算 + 异步补足够）；聊天、付费功能。
+
+**追问 & 英文回答**
+- *"Why not just check whether the other person liked you before inserting?"* → *"Two concurrent swipes both read 'no', both insert, and the match is lost. The pair row makes it one atomic operation."*
+- *"How does the other user find out if their phone is off?"* → *"APNs or FCM wakes the phone; if that is also lost, the app pulls matches since its cursor on next open. The match row is the source of truth."*
+- *"What if the outbox publisher sends the event twice?"* → *"Consumers dedupe on match ID, and the push collapse key is the match ID, so the user still sees one notification."*
+- *"Can a user see someone they already passed on?"* → *"The deck filter is a Bloom filter that can only err towards skipping someone extra, never towards showing a person again."*
+
+<small>📖 名词解释</small>
+<small>
+
+- **条件更新 / upsert**：一条语句里“没有就插入、有就更新”，数据库保证这一行上原子执行。
+- **outbox（发件箱表）**：业务数据和“要发的事件”在同一个事务里写进数据库，再由单独的进程发到消息队列，避免“写库成功、发消息失败”。
+- **连接注册表（connection registry）**：记录“哪个用户连在哪台 WebSocket 网关上”的表，通常放 Redis。
+- **APNs / FCM**：苹果和谷歌的系统推送服务，App 没在运行时也能弹通知。
+- **collapse key（折叠键）**：同一个折叠键的多条推送，手机上只显示最新的一条。
+- **布隆过滤器（Bloom filter）**：判断“某个元素在不在集合里”的小内存结构，会误判“在”，不会误判“不在”。
+- **geohash / S2 cell**：把地球表面切成格子并编码，相邻位置的编码前缀相同，用来查附近的人。
+</small>
+
+---
+### 3.14 ★ Spotify：歌单编辑、多设备同步、播放 <a id="s3-14"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 建歌单、加歌、删歌、拖动排序、多人协作歌单、手机电脑同步、离线编辑、播放；搜索和推荐不在范围内 | *"Playlists that several devices and several people edit, kept in sync, plus playback. Search and recommendations are out."* |
+> | 7–12′ 估算 | 歌单编辑约 7,000/秒峰值，同步读约 7 万/秒峰值；播放 2,000 万人同时在听 × 160 kbps ≈ 3.2 Tbps，只能靠 CDN | *"Playlist writes are small; playback bandwidth is terabits, so audio is a CDN problem, not a service problem."* |
+> | 12–30′ 主流程 | 一首歌一行（不是一个大数组）；歌单有版本号和变更日志；其他设备 `GET changes?since=41`；音频按码率切片放对象存储，签名 URL 走 CDN | *"One row per item, a version per playlist, and devices pull the ops since the version they have."* |
+> | 30–40′ 深挖 ① 并发编辑和排序 | 决定：每条操作按 item ID 写，位置用留空隙的数字（10、20…），插中间取中值，没空隙了整张歌单重新编号。放弃：整张数组覆盖写（后写的覆盖先写的，丢歌）。代价：重新编号会动所有行 | *"Ops are per item, so two adds never collide; order is a gapped position, renumbered only when a gap runs out."* |
+> | 40–50′ 深挖 ② 同步和离线 | 决定：客户端带基础版本号发操作队列，服务器按顺序应用并返回漏掉的操作；日志太旧就发整张快照。放弃：每次打开都下载整张歌单 | *"Clients replay queued ops with an idempotency ID; if their version is older than the log, they get a snapshot."* |
+> | 50–57′ 失败 + 不做什么 | 同步通知丢了没关系，打开时按版本号对一次；CDN 一个节点挂了切另一个。不做：OT/CRDT（歌单是条目列表，不是逐字编辑）。指标：同步延迟、快照回退比例、首个音频块延迟 | *"Push only says 'version 42 exists'; the version check on open is what guarantees convergence."* |
+> | 57–60′ 总结 | 歌单是一个带版本号的小日志；音频是静态文件 | *"A playlist is a small versioned log; audio is static files behind a CDN."* |
+
+> **题目（EN）**: *"Design Spotify's playlists and playback: users create playlists, add, remove and reorder tracks, share collaborative playlists, and every device sees the same order, including edits made offline. Users can also stream any track."*
+>
+> ```text
+> POST  /playlists/9/items  {"trackId":"song_A","afterItemId":"it_301","clientOpId":"c-77"}
+>                           -> {"itemId":"it_512","position":100010,"version":42}
+> PATCH /playlists/9/items/it_512 {"afterItemId":"it_118","clientOpId":"c-78"}
+>                           -> {"position":350,"version":43}
+> GET   /playlists/9/changes?since=41
+>                           -> {"version":43,"ops":[{"v":42,"op":"ADD",...},{"v":43,"op":"MOVE",...}]}
+> GET   /tracks/song_A/stream?quality=high
+>                           -> {"url":"https://cdn.example.com/t/song_A/320/seg_000.ogg?sig=..."}
+> ```
+>
+> 来源：小红书「System Design拆解 - Spotify如何歌单同步」（Harold Z.，2026-12-17，视频）。视频讲到“一首歌一行”和用 position 排序（要点已并入 [§3.9 #29](#sd-29)）；拖动排序的答案来自评论区。版本号、变更日志、离线、播放和估算是按 45–60 分钟面试补全的标准答法。
+
+**先问清的需求（scoping）**
+
+| 问什么 | 为什么影响设计 | 默认假设 |
+|---|---|---|
+| 范围：歌单、播放、搜索、推荐 | 搜索、推荐各是一道题 | 歌单 + 同步 + 播放 |
+| 协作：几个人能同时编辑 | 决定冲突有多频繁 | 协作歌单通常几个人；编辑稀疏 |
+| 同一首歌能不能在歌单里出现两次 | 决定条目用 track ID 还是独立的 item ID | 能 → 每个条目有自己的 item ID |
+| 离线编辑要不要 | 决定客户端要不要存操作队列 | 要，上线后合并 |
+| 同步多快 | 决定要不要推送 | 在线设备几秒内；离线设备打开时 |
+| 歌单多大、最热的歌单多少人关注 | 决定读路径的缓存 | 一般几十首，上限 1 万首；编辑精选歌单几千万人关注 |
+
+> EN: *"Each entry gets its own item ID, because the same song can appear twice. I'll assume collaborative playlists have a handful of editors, edits are sparse, offline edits must merge on reconnect, and the biggest editorial playlists have tens of millions of followers but almost no writers."*
+
+**估算（back-of-the-envelope）**
+- 用户：2 亿 DAU（假设）。
+- 歌单写：人均每天约 1 次编辑 → 2 亿/天 ≈ 2,300/秒，峰值约 **7,000/秒**。很小。
+- 同步读：人均每天打开 10 次、每次检查歌单版本 → 20 亿/天 ≈ 2.3 万/秒，峰值约 **7 万/秒**。读的是版本号，大多数回答是“没变”。
+- 歌单存储：40 亿个歌单 × 平均 50 首 × 每行约 50 B ≈ **10 TB**，按 playlist ID 分片。
+- 播放：假设高峰 2,000 万人同时在听，160 kbps → **约 3.2 Tbps**。这只能是 CDN；源站（对象存储）只处理 CDN 没命中的。
+- 曲库：1 亿首，每首 3.5 分钟、三种码率合计约 15 MB → 约 **1.5 PB**，对象存储。
+
+> EN: *"Playlist traffic is a few thousand writes a second and tens of thousands of version checks — a normal sharded database. Playback is about three terabits a second at peak, which only a CDN can serve; the origin is an object store of about a petabyte."*
+
+**数据模型**
+
+| 表 | 主键 / 分区键 | 内容 |
+|---|---|---|
+| `playlists` | `playlist_id` | 名字、owner、是否协作、**`version`**（每次修改 +1） |
+| `playlist_items` | `(playlist_id, item_id)`，按 `playlist_id` 分片 | `track_id`、**`position`**（留空隙的整数）、`added_by`、`added_at` |
+| `playlist_changes` | `(playlist_id, version)` | 这次的操作：`ADD` / `REMOVE` / `MOVE` / `RENAME`，带 `client_op_id`；保留最近 N 天或 N 个版本 |
+| `playlist_members` | `(playlist_id, user_id)` | 协作者、关注者（关注者多的歌单另存，见深挖 ③） |
+| `tracks` | `track_id` | 元数据、每种码率的对象存储路径 |
+
+#### 主流程：编辑 → 版本 +1 → 其他设备按版本补 → 播放 <a id="s3-14-flow"></a> [↑ 目录](#toc)
+
+![Spotify：一行一个条目，每次修改版本 +1；其他设备按版本拉变更；音频从 CDN 取|900](img/41-spotify-playlist-sync.svg)
+
+1–3. **手机 → 负载均衡 → API 网关 → Playlist service**。
+4. **一个事务里做三件事**（同一张歌单的数据都在同一个分片上，所以是本地事务）：
+   - 插入（或修改、删除）`playlist_items` 的那一行；
+   - `playlists.version = version + 1`（这一行的锁也让同一张歌单的修改按顺序执行）；
+   - 往 `playlist_changes` 追加一行 `(9, 42, ADD it_512 ...)`。
+5. **发 Kafka**（经 outbox 或 CDC），key = playlist ID；**同步通知服务**告诉这张歌单其他在线的设备和协作者：“歌单 9 现在是版本 42”。只发版本号，不发内容。
+
+A. **其他设备补变更**：笔记本手里是版本 41，调 `GET /playlists/9/changes?since=41`，拿到 42 之后的操作，在本地依次应用。版本差太多、日志已经清掉了 → 返回整张歌单快照。
+B. **播放**：客户端要某首歌，服务器返回带签名、几分钟过期的 CDN URL；CDN 没命中时回源到对象存储。
+
+> EN: *"Every edit is one local transaction on the playlist's shard: change one item row, bump the playlist version, append the op to the change log. A notifier tells other devices the new version number, and each device pulls the ops since the version it has, or a snapshot if it's too far behind."*
+
+**播放（playback）**
+- 上传时转码成 3 种码率（如 96 / 160 / 320 kbps），切成几秒一段的小文件，放对象存储。
+- 客户端按网速选码率（自适应码率，adaptive bitrate），网速掉了下一段换低码率。
+- **第一段做得小**，并且在用户点之前就预取下一首的第一段，所以点下去马上出声。
+- 签名 URL 防盗链；离线下载的歌加密存在本地，许可证定期在线续期。
+- 热门歌在 CDN 边缘基本都命中；长尾歌命中率低，靠区域级的中间缓存挡一层。
+
+> EN: *"Audio is transcoded into a few bitrates and small segments in an object store, served through a CDN with short-lived signed URLs. The first segment is small and prefetched for the next track, so playback starts instantly."*
+
+#### 深挖 <a id="s3-14-deep"></a> [↑ 目录](#toc)
+
+- **① 为什么不是一行存整张歌单**
+  - 整张歌单存成一个数组：手机加了 A、电脑同时加了 B，两边都是“读整张 → 改 → 写回整张”，后写的覆盖先写的，A 丢了。
+  - 一个条目一行：两次添加是两次不同的插入，**根本不冲突**。删除按 item ID 删，删一个已经删掉的条目是空操作。
+  - 同一首歌加两次：两个不同的 item ID，两行，都保留。这符合用户预期，也说明为什么键不能用 track ID。
+  - *"With one array per playlist, concurrent read-modify-writes lose an add. With one row per item, two adds are two inserts and never conflict."*
+- **② 拖动排序：留空隙的位置号**
+  - 每行有 `position`，读的时候 `ORDER BY position`。新歌加在末尾：最大值 + 10（视频画面上的例子是 100010、100020）。
+  - 拖到 10 和 20 之间：取 15，**只改这一行**。
+  - 空隙用完了（10 和 11 之间再插）：把这张歌单整张重新编号成 10、20、30…，版本 +1，在日志里记一次“整体重排”，其他设备收到后直接拉快照。
+  - 两个人同时拖同一首歌：都是改同一行的 `position`，后写的生效（last-writer-wins），两个人最后看到的顺序是一样的。对歌单这够了，没必要上 OT / CRDT（那是逐字编辑文档用的，见 [#29](#sd-29)）。
+  - 另一种做法：分数索引（fractional indexing），位置用可以无限往中间插的字符串，几乎不用重编号，代价是字符串会越来越长。
+  - *"Positions are gapped integers. A move takes the midpoint and touches one row; only when a gap is exhausted do I renumber the playlist, which bumps the version and tells clients to resync."*
+- **③ 关注者几千万的热门歌单**
+  - 写：几乎只有编辑团队在改，很少。
+  - 读：每次修改如果推给 3,000 万关注者，就是一次 3,000 万的扇出（fan-out）。**不推**：只推给协作者和这个人自己的其他设备；关注者打开 App 或打开这张歌单时检查版本号。
+  - 整张歌单按 `(playlist_id, version)` 缓存，版本号变了就是一个新 key，不用担心缓存失效；甚至可以放 CDN。
+  - *"For an editorial playlist with thirty million followers I don't fan out edits. Followers check the version when they open it, and the snapshot is cached per version, so invalidation is free."*
+- **④ 离线编辑**
+  - 客户端把离线时的操作排成队列，每个操作带 `client_op_id`（幂等键）和它基于的版本号。
+  - 联网后按顺序发；服务器逐条应用（因为操作是按 item ID 写的，不需要复杂的变换），返回新的版本号和期间漏掉的别人的操作。
+  - 同一个操作发了两次（网络断在中间）：服务器看到 `client_op_id` 已经处理过，直接返回上次的结果。
+  - 冲突的例子：离线时把一首歌拖到第 3 位，同时别人把它删了 → 移动变成空操作，客户端收到“这个条目已删除”。
+  - *"Offline edits are a queue of ops, each with a client op ID for idempotency. On reconnect the server applies them in order and returns what the client missed; an op on a deleted item becomes a no-op."*
+
+**失败与运维**
+- 同步通知丢了：没关系，设备下次打开时按版本号对一次，一定能追上。推送只是让它更快。
+- 一个歌单分片的主库挂了：这些歌单暂时只读（切到副本读），写操作在客户端排队，恢复后重放。
+- CDN 一个节点挂了：DNS / Anycast 把用户切到别的节点；签名 URL 和具体节点无关。
+- 指标：编辑到其他设备看到的延迟 p99、需要回退到快照的比例（太高说明日志保留太短）、首个音频块的延迟、CDN 命中率、源站出口带宽。
+
+**不做什么（v1）**：OT / CRDT；把整张歌单推给每个关注者；搜索和推荐。
+
+**追问 & 英文回答**
+- *"What if two people add the same song at the same moment?"* → *"Two different item IDs, two rows; both stay. If the product wants no duplicates, I'd add a unique constraint on (playlist, track) and the second add becomes a no-op."*
+- *"How does a phone that was offline for a month catch up?"* → *"Its version is older than the change log, so it gets a full snapshot at the current version and replays its own queued ops on top."*
+- *"Why not CRDTs?"* → *"A playlist is a list of items with sparse edits. Item IDs plus gapped positions give a stable order with last-writer-wins on moves, which is all users notice."*
+- *"How do you make playback start instantly?"* → *"Small first segment, prefetch the next track's first segment, and pick a lower bitrate at start, then step up."*
+
+<small>📖 名词解释</small>
+<small>
+
+- **版本号（version）**：每次修改加 1 的整数；设备记住自己看到的版本，只要比服务器的小，就知道该补。
+- **变更日志（change log）**：按版本号记下每次修改的表，设备可以“只要从某版本之后的变化”。
+- **快照（snapshot）**：某个版本时整张歌单的完整内容。
+- **分数索引（fractional indexing）**：排序位置用可以无限往两个值中间插的值，插入时不用改别的行。
+- **自适应码率（adaptive bitrate）**：按当前网速一段一段地换音质。
+- **签名 URL（signed URL）**：带过期时间和签名的链接，过期或被篡改就无法访问。
+- **CDC（变更数据捕获）**：从数据库日志里读出每次修改并发到消息队列。
+</small>
+
+---
+### 3.15 ★ 百万用户广播推送：10 分钟发完、不丢不重 <a id="s3-15"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 100 万人、10 分钟；渠道（push / 短信 / 邮件）；广播还是一对一；验证码和营销分优先级；用户能关掉某一类；“10 分钟”指交给推送服务还是用户收到 | *"Ten minutes until we hand it to APNs and FCM — delivery to the phone is outside our control, so I'll measure that separately."* |
+> | 7–12′ 估算 | 100 万 / 600 秒 ≈ 1,700 条/秒；拆成 1,000 批、每批 1,000 人；20 个 worker 每批 5 秒 → 约 4 分钟 | *"About seventeen hundred a second. A thousand batches of a thousand users, twenty workers, roughly four minutes, leaving headroom for retries."* |
+> | 12–30′ 主流程 | 活动 API 收下就返回 202 → 拆批 → 批次 worker 查偏好、时区、填模板 → 投递表按 (活动, 用户) 唯一插入 → 渠道队列 → 发送 worker 按供应商限速 → 回执更新状态 | *"Split, filter, dedupe, then send at the provider's pace. Each stage is a queue, so each can retry on its own."* |
+> | 30–40′ 深挖 ① 不重 | 决定：幂等键 = 活动 ID + 用户 ID，唯一约束；推送带折叠键。放弃：相信队列“恰好一次”。代价：每条多一次数据库写 | *"The queue is at-least-once, so the dedupe key is campaign plus user, enforced by a unique constraint, and the push collapse key catches the last gap."* |
+> | 40–50′ 深挖 ② 不丢 + 不吵 | 决定：每批的状态落库，worker 挂了这批重跑；失败按 1、2、4 秒退避，再失败进死信队列；半夜的压到早上，过期的直接丢 | *"Batch status is in the database, so a dead worker's batch is re-leased; night-time sends are deferred, and stale ones expire instead of arriving late."* |
+> | 50–57′ 失败 + 不做什么 | 总开关：发错了几秒内停下；失效设备及时清掉。不做：自己维持长连接给离线用户推送。指标：已完成批次 / 1,000、每个供应商错误率、最老消息年龄 | *"There's a kill switch every sender checks, so a wrong campaign stops within seconds, not after a million phones."* |
+> | 57–60′ 总结 | 拆批 + 每用户去重 + 按供应商限速 + 能刹车 | *"Batches for progress, a per-user key for no duplicates, per-provider pacing, and a brake."* |
+
+> **题目（EN）**: *"A sports app needs to tell one million followers that a match is starting. Design the system so that all of them get the push within ten minutes, nobody gets it twice, nobody misses it, and nobody is woken up at midnight."*
+>
+> ```text
+> POST /campaigns {"campaignId":"cmp_0412","audience":"followers:match_88","template":"match_start",
+>                  "channels":["PUSH"],"priority":"HIGH","expiresAt":"2026-11-24T20:30:00Z"}
+>                 -> 202 {"campaignId":"cmp_0412","status":"SPLITTING"}
+> GET  /campaigns/cmp_0412
+>                 -> {"status":"RUNNING","batchesDone":612,"batchesTotal":1000,"sent":598211,"skipped":13870}
+> POST /campaigns/cmp_0412/stop
+>                 -> {"status":"STOPPED"}
+> ```
+>
+> 来源：小红书「系统设计面试 百万用户推送怎么不丢不重？」（Chen，2026-11-24，视频），要点已并入 [§3.2](#s3-2)。视频给了四层结构、1,000 人一批、退避 1/2/4 秒 + 死信队列、活动 ID + 用户 ID 去重、状态跟踪、清失效设备、总开关；下面把它补成一场完整面试的答法（估算、数据模型、批次怎么不丢、过期、折叠键）。通用通知系统（一对一、模板、多渠道、outbox）见 [§3.2](#s3-2)，本节只讲**广播**这条路径。
+
+**先问清的需求（scoping）**（视频里的四问 + 两问）
+
+| 问什么 | 为什么影响设计 | 默认假设 |
+|---|---|---|
+| 渠道：push / 短信 / 邮件 | 每个渠道的供应商、限速、成本不同 | 这次只发 push |
+| 一对一还是广播 | 广播要先拆批（fan-out） | 广播给 100 万关注者 |
+| 优先级 | 验证码不能排在营销后面 | 比赛开始是高优先级，但和验证码分队列 |
+| 用户能不能关掉这一类 | 发之前要过滤 | 能；关了的不发 |
+| “10 分钟”指什么 | 交给推送服务我们能控制；用户真正收到取决于手机在不在线 | 10 分钟内交给 APNs / FCM |
+| 过了时间还有没有意义 | 比赛开始的通知晚一小时就没用了 | 比赛开始 30 分钟后还没发出的直接丢 |
+
+> EN: *"I'll commit to handing every notification to APNs or FCM within ten minutes; whether the phone is on is outside our control, so delivery and opens are tracked as separate metrics. A match-start push is useless an hour late, so it carries an expiry."*
+
+**估算（back-of-the-envelope）**
+- 速率：100 万 / 600 秒 ≈ **1,700 条/秒**（视频的数字）。要留重试和延后的余量，按 3,000 条/秒设计。
+- 批次：1,000 人一批 → **1,000 个批次**。一个批次要查 1,000 人的偏好、时区、设备 token（批量查询，几十毫秒）并交出 1,000 条推送，算 5 秒；20 个批次 worker 并行 → 1,000 / 20 × 5 秒 ≈ **250 秒**。
+- 推送供应商：APNs 和 FCM 都有单个连接、单个项目的速率上限，具体数字要查当前文档；**设计上按“每个供应商一个令牌桶（token bucket）”来限速**，上限是配置项。
+- 投递表：100 万行 × 约 100 B ≈ 100 MB/次活动，按 campaign 分区，保留 30 天后归档。
+
+> EN: *"Seventeen hundred a second on average; I'd design for three thousand to absorb retries. A thousand batches over twenty workers at five seconds each is about four minutes, well inside the ten."*
+
+**数据模型**
+
+| 表 | 主键 | 内容 |
+|---|---|---|
+| `campaigns` | `campaign_id` | 受众、模板、渠道、优先级、`expires_at`、**`status`**（SPLITTING / RUNNING / STOPPED / DONE）——总开关就是这个字段 |
+| `campaign_batches` | `(campaign_id, batch_no)` | 用户范围（游标起止）、`status`（PENDING / LEASED / DONE / FAILED）、租约到期时间、重试次数 |
+| `deliveries` | **唯一约束 `(campaign_id, user_id)`** | 设备 token、状态（QUEUED → SENT → DELIVERED → OPENED，或 SKIPPED / FAILED）、供应商返回的 ID |
+| `user_prefs` | `user_id` | 每类通知的开关、时区、免打扰时段 |
+| `devices` | `(user_id, device_id)` | push token、平台、最后活跃时间、是否失效 |
+
+#### 主流程：拆批 → 过滤和去重 → 按供应商限速发送 <a id="s3-15-flow"></a> [↑ 目录](#toc)
+
+![百万广播：拆成 1,000 批；批次 worker 过滤并按 (活动, 用户) 去重；发送 worker 按供应商限速并检查总开关|900](img/42-broadcast-fanout.svg)
+
+1. **业务方提交活动** → 负载均衡 → Campaign API：校验、写 `campaigns`，**马上返回 202 和 campaign ID**，不在请求里做任何发送。
+2. **写活动表**，状态 SPLITTING。
+3. **Audience splitter** 按 user_id 游标翻页读关注者名单，每 1,000 人写一行 `campaign_batches`（记录游标范围，不复制 1,000 个 id），并往批次队列放一条任务。写完 1,000 行后活动变成 RUNNING。进度 = DONE 的批次数 / 1,000。
+4. **Batch worker** 领一个批次（租约 lease：在表里把这批标成 LEASED、写上到期时间），批量查这 1,000 人的偏好、时区、设备：
+   - 关掉了这类通知 → 记 SKIPPED，不发；
+   - 现在是他当地的半夜 → 放进**延迟队列（deferred queue）**，到他当地早上 8 点再发；早上 8 点已经过了 `expires_at` → 直接 SKIPPED（比赛都结束了）；
+   - 填模板（语言、比赛名字）。
+5. **插入投递表**：`INSERT ... ON CONFLICT (campaign_id, user_id) DO NOTHING`。插入成功的才往渠道队列放；插入失败说明这个人已经处理过（批次重跑、消息重复），跳过。
+6. **Sender worker** 从渠道队列取，过每个供应商的令牌桶，调用 APNs / FCM。推送带：
+   - 折叠键（APNs 的 `apns-collapse-id`、FCM 的 `collapse_key`）= campaign ID → 万一重发，手机上只显示一条；
+   - 过期时间（APNs 的 `apns-expiration`、FCM 的 TTL）= `expires_at` → 手机一直不在线，过了就不再送。
+7. **发之前查总开关**：活动的 `status` 缓存在每个 sender 本地，几秒刷新一次；变成 STOPPED 就把这条记成 SKIPPED 不发。
+- **回执**：供应商返回成功 → SENT；返回“token 无效 / 未注册” → 标记设备失效，以后不再发给它；可重试的错误（超时、429、5xx）→ 按 1、2、4 秒退避重试，3 次还失败 → 死信队列（DLQ），人工看。App 收到推送时回报一次 → DELIVERED；用户点开 → OPENED。
+
+> EN: *"The API only records the campaign and returns 202. A splitter cuts the audience into a thousand cursor ranges. Batch workers lease a batch, drop opted-out users, defer night-time ones, and insert a delivery row keyed by campaign and user — only a successful insert gets queued. Senders pace per provider with a token bucket, check the kill switch, and send with a collapse ID and an expiry."*
+
+#### 深挖 <a id="s3-15-deep"></a> [↑ 目录](#toc)
+
+- **① 不重：为什么要自己去重，去重放在哪**
+  - 重复从哪来：队列是**至少一次（at-least-once）**；批次 worker 发到一半挂了，租约到期后这批被别人重跑；APNs 已经收下了但响应在网络上丢了，sender 以为失败又发一次。
+  - 前两种：投递表的唯一约束 `(campaign_id, user_id)` 挡住——同一个人在同一个活动里只会进队列一次。
+  - 第三种（供应商收下了但我们不知道）**没有办法在我们这边百分之百挡住**：这是“发出去”和“记下来”之间的缝。缩小它：sender 先把这行标成 SENDING 再调用，超时的重试前查一下状态；最后一道是折叠键，就算真的发了两次，手机上也只显示一条。
+  - *"Unique (campaign, user) stops re-queued batches and duplicate messages. The one gap I can't close is 'provider accepted, ack lost' — for that, the collapse ID makes a second send replace the first on the phone."*
+- **② 不丢：批次和消息怎么不丢**
+  - 批次：状态在数据库里，不在 worker 内存里。worker 领批次时写租约到期时间（比如 2 分钟），定期续约；挂了租约过期，别的 worker 重新领。因为第 5 步有唯一约束，重跑一个做了一半的批次是安全的。
+  - 消息：渠道队列持久化；发送失败按退避重试，多次失败进 DLQ，有**安全的重放路径**（重放也走唯一约束和总开关）。
+  - 卡住的检测：告警看“最老的 PENDING 批次多久了”和“渠道队列最老消息年龄”，不只看队列长度。
+  - *"Batch state lives in the database with a lease, so a crashed worker's batch is picked up again, and the unique delivery key makes that replay safe."*
+- **③ 不吵：免打扰和过期**
+  - 用户时区存在 `user_prefs`；当地 23:00–08:00 的放延迟队列。
+  - **过期比延后更重要**：比赛开始的推送早上 8 点到就没意义了。每个活动带 `expires_at`，延迟队列到点时、sender 发之前都检查一次；推送本身也带过期时间，手机离线超过这个时间就不送。
+  - 验证码这类事务消息不受免打扰限制，走另一个队列（[§3.2](#s3-2) 的优先级队列）。
+  - *"Quiet hours defer, but expiry wins: a match-start push that would land after the match is dropped, both in our deferred queue and via the provider's expiry header."*
+- **④ 总开关（kill switch）**
+  - 内容发错了（比分写错、发给了错的人群），要在发到一半时停下。`POST /campaigns/{id}/stop` 把状态改成 STOPPED。
+  - 生效时间 = sender 缓存刷新间隔（几秒）。已经交给 APNs 的收不回来，所以越早发现越好：**先发 1% 灰度**，看几分钟点击率和投诉，再放剩下的 99%。
+  - 停下之后，队列里剩下的消息被取出来时检查状态，直接记 SKIPPED；不需要去队列里一条条删。
+  - *"Stop flips the campaign status; senders re-read it every few seconds and skip anything left in the queue. What's already at APNs can't be recalled, which is why a big campaign goes to one percent first."*
+- **⑤ 失效设备**
+  - 用户换手机、卸载 App 后，旧 token 会被 APNs / FCM 报“未注册”。收到就把设备标成失效，下次活动不再查它。
+  - 不清的后果：每次活动都有一大批白发的请求，占掉供应商限额，还会被供应商当成滥用。
+
+**失败与运维**
+- APNs 或 FCM 一边出问题：熔断器（circuit breaker）只断那一个供应商，iOS 的消息在队列里等，Android 照常发；恢复后按限速补发，过期的丢掉。
+- Splitter 挂了：活动停在 SPLITTING，已经写好的批次照常被处理；splitter 重启后从最后一个游标继续写。
+- 数据库是瓶颈：投递表的写入 = 1,700 行/秒，按 campaign 分区，批量插入（1,000 行一次）就够。
+- 指标：已完成批次 / 总批次、每个供应商的成功率和延迟、SKIPPED 按原因分（关闭、半夜、过期、失效设备）、DLQ 数量、到 DELIVERED / OPENED 的比例。
+
+**不做什么（v1）**：自己维持长连接给不在前台的手机推（交给 APNs / FCM）；“恰好一次”的承诺（只承诺不重复入队 + 折叠键）；每个用户的个性化发送时间（先按时区）。
+
+**追问 & 英文回答**
+- *"Can you guarantee exactly once?"* → *"Not end to end — the provider can accept a message whose ack we lose. I guarantee each user is queued once per campaign, and the collapse ID makes a rare second send invisible."*
+- *"What if a worker dies halfway through a batch?"* → *"Its lease expires and another worker re-runs the batch; users already inserted in the delivery table are skipped."*
+- *"How do you show progress?"* → *"Batches done out of a thousand, plus sent, skipped by reason, and failed counts from the delivery table."*
+- *"Someone sent the wrong text. Now what?"* → *"Hit stop. Senders see it within seconds and skip the rest. That's also why large campaigns go to one percent first."*
+- *"What does 'within ten minutes' mean?"* → *"Handed to APNs or FCM within ten minutes. Delivery depends on whether the phone is online, so I track it separately with app-side receipts."*
+
+<small>📖 名词解释</small>
+<small>
+
+- **扇出（fan-out）**：把一条“发给 100 万人”的请求拆成很多条小任务分别处理。
+- **租约（lease）**：worker 领任务时写下“我在做、到某时间为止”，过期没续约，任务就能被别人重新领。
+- **至少一次（at-least-once）**：消息保证会送到，但可能送到不止一次，所以消费者要自己去重。
+- **令牌桶（token bucket）**：按固定速度往桶里放令牌，每发一条拿一个，没有令牌就等，用来限速。
+- **死信队列（dead letter queue, DLQ）**：重试多次仍失败的消息单独放的队列，等人工处理或安全重放。
+- **折叠键（collapse ID / collapse key）**：同一个折叠键的推送，手机上只保留最新一条。
+- **熔断器（circuit breaker）**：下游错误率太高时暂时不再调用它，过一段时间再试探。
+- **灰度（canary）**：先发给一小部分人，没问题再发给全部。
+</small>
+
+---
 ---
 ## 4. 把我做过的系统当设计题来讲 <a id="s4"></a> [↑ 目录](#toc)
 

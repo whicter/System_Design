@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1400" height="640" fill="#fff"/><rect x="8" y="8" width="1384" height="590" fill="none" stroke="#111" stroke-width="1.6"/>
+<text x="26" y="40" style="font-size:15px;font-weight:600;fill:#2F5D8C">accept and split the campaign</text>
+<g transform="translate(90,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-34" y="-28" width="68" height="46" rx="5"/><path d="M-18,8 V-2 M0,8 V-14 M18,8 V-8 M0,18 V30 M-16,30 H16"/></g></g>
+<text x="90" y="163" class="t">Business team</text>
+<text x="90" y="180" class="s">"match starts" campaign</text>
+<g transform="translate(260,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="260" y="163" class="t">Load balancer</text>
+<text x="260" y="180" class="s">picks an instance</text>
+<g transform="translate(430,110)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="430" y="163" class="t">Campaign API</text>
+<text x="430" y="180" class="s">202 + campaign ID</text>
+<g transform="translate(620,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="620" y="163" class="t">Campaign DB</text>
+<text x="620" y="180" class="s">batches, kill switch</text>
+<g transform="translate(820,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="820" y="163" class="t">Audience splitter</text>
+<text x="820" y="180" class="s">1,000 users per batch</text>
+<g transform="translate(1030,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="1030" y="163" class="t">Batch queue</text>
+<text x="1030" y="180" class="s">1,000 tasks</text>
+<path d="M150,110 L212,110" class="arr"/>
+<circle cx="181" cy="96" r="12" fill="#2F5D8C"/><text x="181" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">1</text>
+<path d="M308,110 L380,110" class="arr"/>
+<path d="M480,110 L572,110" class="arr"/>
+<circle cx="526" cy="96" r="12" fill="#2F5D8C"/><text x="526" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">2</text>
+<path d="M668,110 L772,110" class="arr"/>
+<path d="M868,110 L978,110" class="arr"/>
+<circle cx="923" cy="96" r="12" fill="#2F5D8C"/><text x="923" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">3</text>
+<path d="M9,215 H1391" stroke="#D5DEE8" stroke-width="1.4"/>
+<text x="26" y="250" style="font-size:15px;font-weight:600;fill:#2F5D8C">process batches, then send</text>
+<g transform="translate(1030,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="1030" y="373" class="t">Batch workers</text>
+<text x="1030" y="390" class="s">prefs, quiet hours,</text>
+<text x="1030" y="406" class="s">template</text>
+<path d="M1030,190 L1030,270" class="arr"/>
+<circle cx="1046" cy="230" r="12" fill="#2F5D8C"/><text x="1046" y="235" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">4</text>
+<g transform="translate(1240,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="31"/><path d="M0,-18 V0 L13,9" fill="none"/></g></g>
+<text x="1240" y="373" class="t">Deferred queue</text>
+<text x="1240" y="390" class="s">night-time sends</text>
+<path d="M1078,320 L1192,320" class="arr" stroke-dasharray="5 4"/>
+<g transform="translate(820,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="820" y="373" class="t">Delivery table</text>
+<text x="820" y="390" class="s">unique (campaign, user)</text>
+<path d="M982,320 L868,320" class="arr"/>
+<circle cx="925" cy="306" r="12" fill="#2F5D8C"/><text x="925" y="311" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">5</text>
+<text x="925" y="345" class="l" style="text-anchor:middle">insert or skip</text>
+<g transform="translate(610,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="610" y="373" class="t">Channel queues</text>
+<text x="610" y="390" class="s">push / SMS / email</text>
+<path d="M772,320 L660,320" class="arr"/>
+<g transform="translate(400,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="400" y="373" class="t">Sender workers</text>
+<text x="400" y="390" class="s">token bucket per provider</text>
+<path d="M560,320 L450,320" class="arr"/>
+<circle cx="505" cy="306" r="12" fill="#2F5D8C"/><text x="505" y="311" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">6</text>
+<path d="M420,272 L600,200" class="arr" stroke-dasharray="5 4"/>
+<circle cx="505" cy="236" r="12" fill="#2F5D8C"/><text x="505" y="241" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">7</text>
+<text x="540" y="262" class="l" style="text-anchor:start">kill switch on?</text>
+<g transform="translate(170,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,28 C-48,28 -48,2 -27,2 C-28,-24 4,-34 15,-14 C34,-22 46,0 35,8 C48,14 42,28 29,28 Z"/></g></g>
+<text x="170" y="373" class="t">APNs / FCM / SMS</text>
+<text x="170" y="390" class="s">providers</text>
+<path d="M350,320 L222,320" class="arr"/>
+<g transform="translate(170,480)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="170" y="533" class="t">Callback handler</text>
+<text x="170" y="550" class="s">delivered, invalid token</text>
+<path d="M170,400 L170,430" class="arr" stroke-dasharray="5 4"/>
+<path d="M220,490 H820 V402" class="arr" stroke-dasharray="5 4"/>
+<text x="520" y="512" class="l" style="text-anchor:middle">update status, drop dead tokens</text>
+<text x="700.0" y="625" class="t">The audience is cut into 1,000 batches (1-3); batch workers filter and dedupe per user (4-5); senders pace each provider and check the kill switch (6-7)</text></svg>

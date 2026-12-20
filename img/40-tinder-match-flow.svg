@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1400" height="640" fill="#fff"/><rect x="8" y="8" width="1384" height="590" fill="none" stroke="#111" stroke-width="1.6"/>
+<text x="26" y="40" style="font-size:15px;font-weight:600;fill:#2F5D8C">synchronous: the swiper waits</text>
+<g transform="translate(90,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="90" y="163" class="t">App (Alice)</text>
+<text x="90" y="180" class="s">swipes right on Bob</text>
+<g transform="translate(260,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="260" y="163" class="t">Load balancer</text>
+<text x="260" y="180" class="s">picks an instance</text>
+<g transform="translate(430,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-32 L28,-21 V0 C28,18 14,28 0,34 C-14,28 -28,18 -28,0 V-21 Z"/><path d="M-11,1 L-3,9 L12,-8" fill="none"/></g></g>
+<text x="430" y="163" class="t">API gateway</text>
+<text x="430" y="180" class="s">auth, rate limit</text>
+<g transform="translate(610,110)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="610" y="163" class="t">Swipe service</text>
+<text x="610" y="180" class="s">several instances</text>
+<g transform="translate(800,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="800" y="163" class="t">Like pairs</text>
+<text x="800" y="180" class="s">row (lo, hi): two flags</text>
+<g transform="translate(1000,110)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="1000" y="163" class="t">Match DB</text>
+<text x="1000" y="180" class="s">match row + outbox row</text>
+<path d="M140,110 L212,110" class="arr"/>
+<circle cx="176" cy="96" r="12" fill="#2F5D8C"/><text x="176" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">1</text>
+<path d="M308,110 L382,110" class="arr"/>
+<circle cx="345" cy="96" r="12" fill="#2F5D8C"/><text x="345" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">2</text>
+<path d="M478,110 L560,110" class="arr"/>
+<circle cx="519" cy="96" r="12" fill="#2F5D8C"/><text x="519" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">3</text>
+<path d="M660,110 L752,110" class="arr"/>
+<circle cx="706" cy="96" r="12" fill="#2F5D8C"/><text x="706" y="101" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">4</text>
+<text x="706" y="140" class="l" style="text-anchor:middle">atomic set flag</text>
+<path d="M848,110 L952,110" class="arr"/>
+<text x="900" y="140" class="l" style="text-anchor:middle">both flags set</text>
+<path d="M9,215 H1391" stroke="#D5DEE8" stroke-width="1.4"/>
+<text x="26" y="250" style="font-size:15px;font-weight:600;fill:#2F5D8C">asynchronous: after the match commits</text>
+<g transform="translate(1000,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="25.3,-6.1 33.6,-5.1 33.6,5.1 25.3,6.1 22.2,13.6 27.3,20.2 20.2,27.3 13.6,22.2 6.1,25.3 5.1,33.6 -5.1,33.6 -6.1,25.3 -13.6,22.2 -20.2,27.3 -27.3,20.2 -22.2,13.6 -25.3,6.1 -33.6,5.1 -33.6,-5.1 -25.3,-6.1 -22.2,-13.6 -27.3,-20.2 -20.2,-27.3 -13.6,-22.2 -6.1,-25.3 -5.1,-33.6 5.1,-33.6 6.1,-25.3 13.6,-22.2 20.2,-27.3 27.3,-20.2 22.2,-13.6"/><circle r="11" fill="#fff"/></g></g>
+<text x="1000" y="373" class="t">Outbox publisher</text>
+<text x="1000" y="390" class="s">reads new rows</text>
+<path d="M1000,190 L1000,270" class="arr"/>
+<circle cx="1016" cy="230" r="12" fill="#2F5D8C"/><text x="1016" y="235" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">5</text>
+<g transform="translate(820,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="820" y="373" class="t">Kafka</text>
+<text x="820" y="390" class="s">key = match ID</text>
+<path d="M952,320 L870,320" class="arr"/>
+<circle cx="911" cy="306" r="12" fill="#2F5D8C"/><text x="911" y="311" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">6</text>
+<g transform="translate(640,320)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="640" y="373" class="t">Notification service</text>
+<text x="640" y="390" class="s">skips seen match IDs</text>
+<g transform="translate(640,480)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="640" y="533" class="t">Chat service</text>
+<text x="640" y="550" class="s">opens the conversation</text>
+<g transform="translate(840,480)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-24" width="64" height="16" rx="4"/><path d="M-27,-8 H27 V26 H-27 Z M-8,4 H8"/></g></g>
+<text x="840" y="533" class="t">Analytics</text>
+<text x="840" y="550" class="s">match events</text>
+<path d="M770,320 L690,320" class="arr"/>
+<circle cx="730" cy="306" r="12" fill="#2F5D8C"/><text x="730" y="311" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M790,395 L685,440" class="arr"/>
+<circle cx="745" cy="420" r="12" fill="#2F5D8C"/><text x="745" y="425" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M830,395 L836,430" class="arr"/>
+<circle cx="852" cy="412" r="12" fill="#2F5D8C"/><text x="852" y="417" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">C</text>
+<g transform="translate(440,320)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M4,-6 L-9,11 H8 L-4,26" fill="none"/></g></g>
+<text x="440" y="373" class="t">Connection registry</text>
+<text x="440" y="390" class="s">user -&gt; WS gateway</text>
+<path d="M590,320 L490,320" class="arr"/>
+<circle cx="540" cy="306" r="12" fill="#2F5D8C"/><text x="540" y="311" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">7</text>
+<g transform="translate(240,320)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="240" y="373" class="t">WebSocket gateway</text>
+<text x="240" y="390" class="s">app open: push now</text>
+<path d="M390,320 L290,320" class="arr"/>
+<g transform="translate(240,480)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,28 C-48,28 -48,2 -27,2 C-28,-24 4,-34 15,-14 C34,-22 46,0 35,8 C48,14 42,28 29,28 Z"/></g></g>
+<text x="240" y="533" class="t">APNs / FCM</text>
+<text x="240" y="550" class="s">app closed: OS push</text>
+<path d="M600,350 L290,465" class="arr" stroke-dasharray="5 4"/>
+<text x="470" y="448" class="l" style="text-anchor:middle">no open socket</text>
+<g transform="translate(80,400)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="80" y="453" class="t">App (Bob)</text>
+<text x="80" y="470" class="s">pulls missed</text>
+<path d="M195,345 L120,380" class="arr"/>
+<path d="M195,470 L120,430" class="arr"/>
+<text x="700.0" y="625" class="t">A right swipe sets one flag in the pair row (1-4); the match and its outbox row commit together, then consumers A, B, C react (5-7)</text></svg>
