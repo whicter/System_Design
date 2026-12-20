@@ -142,6 +142,19 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 - **按服务寿命分配设计投入**（Twilio 前 VP 的经验）：长期稳定的核心路径（短信、邮件投递）重投入扩展性和服务边界；预期会重写几次的部分（UI）少投入（Grokking Modern SD「6 Tips from a System Design Expert: How Twilio Builds for Scale」）。
 - *"Beyond making it work, I'd want to cover who else sends through this service, how we keep password resets from queueing behind marketing email, and how we'd switch providers without downtime."*
 
+**面试官评分表上的四项，以及每项常见的评语**（小红书「一口气看懂 System Design 面试」（Chen，2026-12-08，视频；评分表和题型图引自 Hello Interview「Interviewer Rubric」「Types of System Design Interviews」））：每家公司的评分表写法不同，但基本都打这四项。
+
+| 评分项 | 看什么 | 扣分评语 / 加分评语（视频原例） |
+|---|---|---|
+| 问题拆解（Problem Navigation） | 题目很模糊时，能不能找对方向，先做最重要的那条路径 | 扣分：“时间全花在用户表上，最重要的部分一点没碰” |
+| 方案设计（Solution Design） | 每一块怎么解决，最后能不能拼成一个整体 | 加分：“用多层缓存扛住了巨大的读取量” |
+| 技术功底（Technical Excellence） | 懂不懂常用技术，用得对不对 | 加分：“对 Redis、Elasticsearch 和倒排索引（inverted index）都很熟” |
+| 沟通协作（Communication and Collaboration） | 能不能把想法讲清楚，把追问当讨论 | 扣分：“问他有没有别的方法，他马上防备起来（defensive）” |
+
+- **六种题型，先确认自己面的是哪一种**：产品设计（product design，如打车软件）和基础设施设计（infrastructure design，如限流器）占绝大多数；另有低层 / 面向对象设计（low-level design，如停车场的类）、前端设计（frontend design，页面和组件）、机器学习系统设计（ML system design，建模和特征）、机器学习基础设施设计（ML infrastructure design，训练和部署平台）。
+- **级别期待**：entry level 一般不考；mid level 把基础讲扎实；senior 要很快过完基础，把时间留给一两个最难的点做 deep dive；staff 及以上“得专门调整，不能照着 senior 的方式准备”。视频没有展开 staff 怎么调整，本文的 [§1.4](#s1-4) 和每道 ★ 题开头的 60 分钟讲法就是这部分。
+- *"I'll treat your alternative as a real option: here's what it buys us, here's what it costs, and given our requirements here's which one I'd pick."*
+
 ### 1.2 45 分钟框架（Meta/Google 常见） <a id="s1-2"></a> [↑ 目录](#toc)
 
 | 时间 | 阶段 | 做什么 | 开口句（English） |
