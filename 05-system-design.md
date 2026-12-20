@@ -1522,6 +1522,13 @@ Producers ─► Notification API ─► (dedupe on idempotency_key) ─► DB
   - **API 幂等和 provider 调用是两回事**：调用 provider 超时可能已经发出 → 用 provider 的幂等支持，或查投递回执（delivery report）再决定。面试官最想听到的追问：*"What if the retry succeeds but the first attempt also did?"*
   - 运维：告警看**最老消息的年龄**、投递延迟、provider 错误率、重试量；多次失败进 DLQ，并有**安全的重发路径**。
   - *"The API returns 202 once the notification is durably stored; an outbox keeps the DB write and the queue publish from diverging, workers dedupe because the relay can publish twice, and the provider call carries its own idempotency key."*
+- **百万人广播：10 分钟发完、不漏不重、不半夜吵醒人**（小红书「系统设计面试 百万用户推送怎么不丢不重？」（Chen，2026-11-24，视频）；例子：你关注的比赛开始了，要通知 100 万人）：
+  - **先问清“10 分钟”指什么**：是交给推送服务（APNs / FCM、短信和邮件供应商），还是用户真的收到（作者在笔记正文里提的）。算量：100 万条 / 10 分钟 ≈ 每秒 1,700 条。
+  - **预处理层多做两件事**：查用户偏好，关掉这一类的不发；**查时区，半夜的压到早上再发**；再填模板。
+  - **广播不能一个请求里带 100 万个用户**：fan-out 先把名单按批拆开，比如 1,000 人一批、每批一个独立任务，很多 worker 并行处理；一共 1,000 批，看完成了多少批就知道进度。
+  - **幂等键 = 活动 ID + 用户 ID**：发之前查这个 ID 是不是已经发过（重试时“发成功了但确认丢了”会让用户收到两条）。队列一般只保证至少一次，去重必须自己做。
+  - **两个运维开关**：第三方告诉你设备已失效（换手机、卸载 App）时及时清掉，不然每次都白发；再加一个**总开关**，发现内容发错了能在发到一半时紧急停下。
+  - *"For a million-user broadcast I split the audience into batches of a thousand, one task each, so many workers run in parallel and progress is just batches done. The dedupe key is campaign ID plus user ID. Preprocessing drops opted-out users and holds night-time sends until morning, and there's a kill switch to stop a bad campaign halfway."*
 - **实时事件通知：在线走长连接，离线走系统推送，先存后推**（小红书「System Design拆解 - Tinder如何配对通知」（Harold Z.，2026-11-26，视频）；例子：5,000 万日活的约会 App，两人互相右滑后要让双方都知道）：
   - **为什么不让 App 轮询（polling）**：每隔几秒问一次“有新配对吗”，5,000 万用户里绝大部分回答是“没有”，服务器白忙；问得慢一点通知就晚；App 关了就根本不会再问，这条配对用户永远不知道。
   - **三种情况**：App 开着 → 服务器经 WebSocket 长连接直接推，马上弹出；App 关了 → 长连接已断，走 APNs / FCM（苹果、谷歌的推送服务），锁屏弹通知；推送没送到 → 配对在推送之前就已写进配对数据库，用户下次打开 App 时把错过的配对拉下来。
