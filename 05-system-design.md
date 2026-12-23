@@ -18,6 +18,7 @@
     - [习惯 2：“Do a reliability / security / cost review of this design” → 当成决策题，不背清单](#h3)
     - [习惯 3：每个回答以“取舍 + 风险 + 下一步检查”收尾](#h4)
   - [1.7 需求发现清单（0–5′ 用；7 项，问完写一张“需求与假设”便签）](#s1-7)
+    - [把数字变成设计：9 个指标 × 3 档](#s1-7-tiers)
   - [1.8 被追问、被反驳、被改需求：五个固定套路](#s1-8)
   - [1.9 自评打分表、按模式的标准追问、画完图自查](#s1-9)
 - [2. 核心积木速查](#s2)
@@ -334,6 +335,37 @@ Out of scope: recommendations, search ranking, seller tools
 - **需求要排优先级（prioritize）**（P1 / P2 / P3），个性化、营销通知、分析报表这类“有价值但不是第一版必须”的需求**停车**。拿不准就请面试官排序：*"If I had to rank these, I'd put checkout correctness first and personalization out of scope — does that match your priorities?"*
 - **用一句话收束需求**（可直接套）：*"We're designing X for Y users. The priorities are A and B. I'm assuming C and D, and I still need E."*
 - **只要“能改变下一个决定”的那条证据**：峰值并发数据验证流量假设；数据分级验证敏感边界；SLO 把“高可用”变成可观测目标。没改变决定的问题不问。
+
+#### 把数字变成设计：9 个指标 × 3 档 <a id="s1-7-tiers"></a>
+
+> 来源：小红书「系统设计的9个指标，每个分三档」（载哥硅谷笔记，2026-12-08，视频，https://xhslink.com/o/1V4UYKynfnJ ）。表里的档位和做法来自视频；表后标“补充”的是我加的。上面 7 项解决“问什么”，这张表解决“拿到数字以后选什么”。
+
+**三步用法**：① **问出数字**（QPS、P99、可用性；没给就自己假设并说出来）→ ② **落到档位** → ③ **说出取舍**：因为是这一档，所以用 A，不用 B。
+- *"You said fifty milliseconds at P99, so I can afford one durable write in the request path. That's why the fan-out goes through a queue instead of running inline."*
+
+| 指标 | 小 | 中 | 大 |
+|---|---|---|---|
+| 同步接口延迟（P99 latency） | ≤ 10 ms → 只读内存 | 10–200 ms → 一次持久写（durable write） | ≥ 1 s → 异步返回 |
+| 异步端到端延迟（end-to-end latency） | 几秒内 → 实时流（streaming） | 几分钟 → 微批（micro-batch） | 几小时到一天 → 离线批处理（batch） |
+| 写吞吐（write throughput） | < 1K/s → 单主（single leader） | 1K–100K/s → 水平扩展（horizontal scaling） | > 100K/s → 分片（sharding） |
+| 读吞吐（read throughput） | < 1K/s → 直接读库 | 1K–100K/s → 缓存 + 副本（replica） | > 100K/s → 多层缓存 |
+| 可用性（availability） | 99.9%，每月约 43 min → 单可用区（AZ） | 99.95–99.99%，22–4 min → 多 AZ 自动切换（failover） | 99.999%，约 26 s → 多 region 双活（active-active） |
+| 持久性（durability，RPO） | 可丢几秒 → 异步复制 | RPO = 0，单 region → 多 AZ 同步写 | region 级灾难也要 0 → 跨 region 复制 |
+| 一致性（consistency） | 可以晚一点 → 最终一致（eventual） | 读己之写（read-your-writes）、单 key 强一致 → 按 key 强一致 | 跨 key 全局强一致 → 分布式事务（distributed transaction） |
+| 存储与保留期（retention） | GB → 单机 | TB → 分区（partitioning）+ 冷热分层（tiering） | PB → 对象存储（object storage）为主 |
+| 并发与扇出（fan-out） | < 1K → 线程池（thread pool） | 1K–100K → 异步 + 隔离（isolation） | 100K–1M → 分层扇出 |
+
+**视频的例子**：题目要求“写入 P99 50 ms，可用性 99.99%”。
+- 延迟在中档 → 同步路径只写一次库，不在请求里同步扇出。
+- 可用性在中档 → 部署三个 AZ、自动切换，不留需要人半夜操作的恢复步骤（4 个 9 的每月预算见 [§2.24](#s2-24)）。
+- **只有最难的那个指标决定架构**：其余指标选够用的最简单一档，时间花在最难的那个上。
+
+**补充：这张表哪里会被追问**
+- **档位是起点，不是规则**：走索引、数据在内存里的单行读，数据库也常能在 10 ms 内返回；单主能扛多少写取决于行大小、索引和硬件（[§2.14](#s2-14) 写的是千到万级 TPS）。先说假设，再说用压测确认。
+- **写吞吐的中档和大档会重叠**：无状态服务加机器就能水平扩展，但数据库的写要水平扩展，本身就是分片。单主写满时，先批量写、用队列削峰，再分片。
+- **“跨 region 复制”不自动等于 RPO = 0**：异步复制会丢掉还没传完的那一段；真要 0 必须跨 region **同步**提交，每次写多付一次跨 region 往返。*"Zero RPO across regions means synchronous commit, so every write pays a cross-region round trip. I'd confirm the business really needs that."*
+- **200 ms–1 s 视频没有归档**：可以同步做，但要给每一跳设超时；尾延迟压不住就改成异步返回。
+- **一个系统可以同时落在不同档**：按路径分别定，例如 checkout 要按 key 强一致，浏览量计数最终一致就够。
 
 ### 1.8 被追问、被反驳、被改需求：五个固定套路 <a id="s1-8"></a> [↑ 目录](#toc)
 
