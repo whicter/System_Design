@@ -7,6 +7,7 @@
 ## 面试准备（2026）
 
 * [Staff 级系统设计](05-system-design.md)
+* [Staff 级要求：怎么防止被降级](staff%20level%20system%20design要求.md)
 * [面试前速记卡](05a-sa-course-cheatsheet.md)
 
 ## 经典设计题（2022）

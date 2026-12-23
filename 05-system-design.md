@@ -40,6 +40,7 @@
   - [2.16 迁移：分批（wave）、切换标准、回滚触发](#s2-16)
   - [2.17 从真实大事故学到的设计教训（Staff 加分素材）](#s2-17)
   - [2.18 Kafka 机制层追问 10 题（消息队列八股的 Staff 答法）](#s2-18)
+    - [实战 case：线上积压了几百万条，先扩消费者还是扩分区？](#s2-18-lag)
   - [2.19 DNS 与负载均衡（GSLB、L4/L7、分层部署、客户端负载均衡）](#s2-19)
     - [客户端负载均衡（client-side load balancing）：P2C + aperture](#s2-19-client)
   - [2.20 CDN：选边缘、回源、新鲜度](#s2-20)
@@ -89,6 +90,12 @@
   - [3.15 ★ 百万用户广播推送：10 分钟发完、不丢不重](#s3-15)
     - [主流程：拆批 → 过滤和去重 → 按供应商限速发送](#s3-15-flow)
     - [深挖](#s3-15-deep)
+  - [3.16 ★ YouTube：上传、转码、播放](#s3-16)
+    - [主流程：直传 → 并行转码 → manifest → CDN 播放](#s3-16-flow)
+    - [深挖](#s3-16-deep)
+  - [3.17 ★ Booking.com：按城市和日期找有空房的酒店](#s3-17)
+    - [主流程：找候选 → 逐晚检查 → 排序；下单再查一次](#s3-17-flow)
+    - [深挖](#s3-17-deep)
 - [4. 把我做过的系统当设计题来讲](#s4)
 - [5. 资源](#s5)
   - [附：练习方法](#h5)
@@ -103,7 +110,7 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 | 做 | 不做 |
 |---|---|
 | 精读 §1.1、§1.2、§1.4、§1.6–1.9（≈ 60 分钟，一次） | 不从头读 §2——只在 mock 中卡住时查对应积木（building block） |
-| 只练 **6 + 2 题**：Rate limiter · Notification · Payment & Ledger · Workflow / Job scheduler · News feed · “你做过的系统”（KYC）＋ AI：RAG with permissions · 你的合规（compliance） agent | 不刷 42 题；其余题在 Phase 3 按目标公司真题再补 |
+| 只练 **6 + 2 题**：Rate limiter · Notification · Payment & Ledger · Workflow / Job scheduler · News feed · “你做过的系统”（KYC）＋ AI：RAG with permissions · 你的合规（compliance） agent | 不刷 44 题；其余题在 Phase 3 按目标公司真题再补 |
 | 每题一个循环：**45′ 口述 mock → 15′ 用 §1.9 打分表自评、对照 §1.4 清单复盘（retro） → 在 08 勾选** | 不整本读 DDIA / Alex Xu；mock 暴露缺口后只读对应章节 |
 | Mock 找 Claude：直接说 *“mock SD：<题名>，Staff 级，按 05 §1 评分”* | 不再看新课程——Educative SA 课（2026-10-26）和 Grokking *Modern System Design Interview*（2026-10-26 先挑读约 22 节，2026-12-10/11 读完全部 219 节）已消化，要点并入 §1、§2（含新积木 §2.19–2.24）、§3（含新题 30–42）；面试前只看 [05a 速记卡](05a-sa-course-cheatsheet.md) |
 
@@ -116,7 +123,7 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 0. [时间紧时的最短路径](#s0)
 1. [Staff 级 SD 考什么 & 时间分配框架](#s1)
 2. [核心积木速查](#s2)
-3. [题库（42 题，10 题完整拆解：§3.1–3.8、§3.11–3.12）](#s3)
+3. [题库（44 题，15 题完整拆解：§3.1–3.8、§3.11–3.17）](#s3)
 4. [把我做过的系统当设计题来讲](#s4)
 5. [资源](#s5)
 6. [中英术语表](#s6)
@@ -126,6 +133,8 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 ## 1. Staff 级 SD 考什么 <a id="s1"></a> [↑ 目录](#toc)
 
 ### 1.1 Senior vs Staff：同一道题，评分点不同 <a id="s1-1"></a> [↑ 目录](#toc)
+
+> 怎么防止被降级（故障、回滚、数据修复怎么讲）：[Staff Level System Design 要求](staff%20level%20system%20design要求.md)。
 
 | 维度 | Senior（L5/E5）能过 | Staff（L6+/E6+）要额外展示 |
 |---|---|---|
@@ -190,7 +199,7 @@ SD 每周只给 **1 个 2–2.5h 时间块**（对应 00 的周六上午），�
 
 在 45′ 框架基础上：需求 7′、估算 5′、API/模型 8′、高层 12′、**深挖 18′（3 处）**、失败/运维/演进 7′、总结 3′。多出的时间**花在深挖和演进**，不要花在画更多框。
 
-每道 ★ 题（§3.1–3.8、§3.11、§3.12）开头都有一张按这个时间排好的 **60 分钟讲法**：只讲 2 个预先选好的深挖点，每个按“风险 → 决定 → 放弃的方案 → 代价 → 谁承担 → 什么信号出现要改”讲；再加一句“故意不做什么”、损失边界和 3 个指标。题目里其余内容等被追问时再用。
+每道 ★ 题（§3.1–3.8、§3.11–3.17）开头都有一张按这个时间排好的 **60 分钟讲法**：只讲 2 个预先选好的深挖点，每个按“风险 → 决定 → 放弃的方案 → 代价 → 谁承担 → 什么信号出现要改”讲；再加一句“故意不做什么”、损失边界和 3 个指标。题目里其余内容等被追问时再用。
 
 ### 1.4 Staff 级加分动作清单（每场至少做 3 个） <a id="s1-4"></a> [↑ 目录](#toc)
 
@@ -1086,6 +1095,7 @@ Out of scope: recommendations, search ranking, seller tools
 - EN: *"With cooperative rebalancing and static membership, a rolling deploy doesn't stop the whole group. The rebalance storms I'd actually worry about come from slow processing exceeding max.poll.interval.ms."*
 
 **7. 消息积压（consumer lag）怎么排查**
+- 完整的处理步骤见下面的[实战 case](#s2-18-lag)。
 - 一句话：看 lag（= 日志末尾 offset − 已提交 offset）的**形状**，而不只是总数。
 - 补充（按形状分支）：
   - **所有分区都在涨** → 消费吞吐不够：处理逻辑太重、下游（DB / 外部 API）变慢，或者消费者数量已经到分区上限。
@@ -1112,6 +1122,62 @@ Out of scope: recommendations, search ranking, seller tools
 - 补充：Kafka 默认**不对每条消息做 fsync**，不丢靠的是多副本落在不同机架 / 可用区（AZ），而不是刷盘。所以副本要跨故障域（failure domain）摆放。
 - 取舍：`acks=all` + `min.insync.replicas=2` 的代价是写延迟变高，并且 ISR 不足时**拒绝写入**——用可用性换不丢数据。
 - EN: *"No data loss needs all three hops: acks=all on the producer, replication factor three with min.insync.replicas two and no unclean election on the broker, and commit-after-process on the consumer. Durability comes from replicas in different zones, not from fsync."*
+
+#### 实战 case：线上积压了几百万条，先扩消费者还是扩分区？ <a id="s2-18-lag"></a> [↑ 目录](#toc)
+
+> 来源：小红书「Kafka 消息积压到底该扩消费者还是扩分区？」（牛码窝，2026-12-22，视频，https://xhslink.com/o/2UthlIqCZWm ）。标了“补充”的是我加的。按 lag 形状判断单个分区、毒消息，见上面第 7 题。
+
+**结论：都不先扩，先找原因。** 如果是下游数据库慢，加消费者只会让它更慢。
+
+> EN: *"Neither first. I find out whether consumption slowed down, production spiked, or consumers are stuck. If the database behind the consumers is the bottleneck, more consumers make it worse."*
+
+**第 1 步：看 lag 曲线**
+
+| 曲线 | 说明 | 接着查 |
+|---|---|---|
+| 匀速上涨 | 消费一直比生产慢 | 单条处理时间、下游延迟 |
+| 突然垂直上升 | 生产突增，或者消费者停了 | 生产速率、消费者是否还活着 |
+| 不动，也没在消费 | 消费卡死，或者下游超时 | 线程堆栈、下游超时 |
+
+- **原视频要改**：第三行只在生产也停了时才成立。消费卡死但生产还在继续，lag 会一直涨。所以要**同时看生产速率和提交 offset 的速率**，不能只看 lag。
+- lag 大不等于消费者挂了。
+
+**第 2 步：找原因**
+- 下游 RPC 慢、慢 SQL、锁等待。
+- 一条一条串行处理，处理完才拉下一批。
+- 线程池太小，或者队列满了开始拒绝。
+- 处理时间超过 `max.poll.interval.ms`，消费者被踢出消费组 → rebalance → 更慢。**这比单纯的慢更糟**，因为整个组都会停一下。
+- 消费者数已经超过分区数，多出来的在空闲。
+
+**第 3 步：按这个顺序处理**
+
+| 顺序 | 做什么 | 代价 / 注意 |
+|---|---|---|
+| 1 | 先修下游：设超时、处理慢 SQL 和锁 | 不修这个，后面几步都没用 |
+| 2 | 加消费者，**最多加到分区数** | 加的时候会触发一次 rebalance |
+| 3 | 拉一批，合并成批量写或线程池并行 | 只有整批都处理完才能提交 offset；要保序就按 key 分给固定线程 |
+| 4 | 积压太大：起一个只搬运的消费者，快速转存到分区更多的临时 topic，再慢慢处理 | 多一次搬运；临时 topic 要用同一个 key |
+| 5 | 扩分区 | key 会映射到别的分区，切换期间同一个 key 可能乱序；**分区数不能再减少** |
+| 6 | 调参数：`max.poll.records`、`fetch.min.bytes`、`max.poll.interval.ms` | 处理慢就调小每批条数，别只调大超时 |
+
+**算一下多久能追平（补充）**：追平时间 = 积压量 ÷（消费速率 − 生产速率）。
+- 积压 600 万条，生产 2,000 条/秒，消费 3,000 条/秒 → 6,000 秒 ≈ **100 分钟**。
+- 消费提到 5,000 条/秒 → 2,000 秒 ≈ **33 分钟**。
+- 所以消费速率只比生产快一点点时，追平会非常慢。追之前先确认下游能不能承受 5,000 条/秒。
+- 如果业务等不了，要决定**丢什么**：过期的消息（例如 1 小时前的推送）直接跳过，订单和支付一条都不能丢。
+
+> EN: *"Six million behind, producing two thousand a second and consuming three thousand, takes a hundred minutes to drain. At five thousand it's about thirty-three, so I'd check the database can take five thousand before I scale."*
+
+**第 4 步：防止再发生**
+- 告警看 lag 的增速和**最老一条消息等了多久**，不只看条数。
+- 下游调用设超时、批量、限流；消费者做幂等（idempotent），重复消费不会重复处理。
+- 按峰值压测，分区数留余量；大促**之前**扩，不在高峰时扩。
+- 提前想好 key 的分布，避免热点分区。
+
+**追问 & 英文回答**
+- *"You have 12 partitions and 12 consumers and still can't keep up?"* → *"More consumers would sit idle. I'd batch writes or process in parallel inside each consumer, keyed so order holds, and only then consider more partitions."*
+- *"How do you add partitions without breaking order?"* → *"I'd create a new topic with more partitions, switch producers to it, let consumers drain the old one first, then start on the new one."*
+- *"Consumers keep getting kicked out of the group."* → *"Processing takes longer than max.poll.interval. I'd lower max.poll.records so each batch finishes in time, then fix the slow call."*
 
 <small>📖 名词解释</small>
 <small>
@@ -1394,7 +1460,7 @@ Out of scope: recommendations, search ranking, seller tools
 ---
 ## 3. 题库 <a id="s3"></a> [↑ 目录](#toc)
 
-标 ★ 的题有完整拆解（3.1–3.8，以及 3.11 ID 生成器、3.12 Top-K）；其余在 3.9（经典题，按模式分组）和 3.10（领域题）给关键点。建议顺序：先练领域相近题（自信、有真实例子），再补经典 C 端题（大厂高频，你的短板）。
+标 ★ 的题有完整拆解（3.1–3.8，以及 3.11 ID 生成器、3.12 Top-K、3.13 Tinder、3.14 Spotify、3.15 广播推送、3.16 YouTube、3.17 找酒店）；其余在 3.9（经典题，按模式分组）和 3.10（领域题）给关键点。建议顺序：先练领域相近题（自信、有真实例子），再补经典 C 端题（大厂高频，你的短板）。
 
 | # | 题目 | 类型 | 优先级 |
 |---|---|---|---|
@@ -1425,7 +1491,7 @@ Out of scope: recommendations, search ranking, seller tools
 | 25 | Inventory Management / Reservation | 领域 | 中 |
 | 26 | Ad Click Aggregation（流式聚合） | 经典 | 中 |
 | 27 | Proximity / Ride-hailing（Yelp、Uber） | 经典 | 中（地理索引 / geospatial index） |
-| 28 | Video Streaming（YouTube） | 经典 | 中 |
+| 28 | Video Streaming（YouTube；完整版 [§3.16](#s3-16)） | 经典 | 中 |
 | 29 | Collaborative Editing（Google Docs） | 经典 | 中（OT/CRDT） |
 | 30 | Year-in-Review / Spotify Wrapped（批量预计算） | 经典 | 中（批处理 + 尖峰读） |
 | 31 | E-commerce at Peak（Prime Day / 大促） | 经典 | 中（容量 + 降级） |
@@ -1440,6 +1506,8 @@ Out of scope: recommendations, search ranking, seller tools
 | 40 | Q&A Platform（Quora） | 经典 | 中（按数据分级的一致性、重复问题检测） |
 | 41 | Maps Routing & ETA（Google Maps） | 经典 | 中（图分段 + 实时路况） |
 | 42 | Photo Sharing（Instagram） | 经典 | 中（媒体存储 + Explore 推荐） |
+| 43 | Like System（高并发点赞，[§3.9](#sd-43)） | 经典 | 中（热点计数） |
+| 44 | ★ Hotel Search（Booking.com，[§3.17](#s3-17)） | 经典 | 中（两阶段查询 + 库存） |
 
 ---
 
@@ -2194,6 +2262,8 @@ public class Base58
 #### 争用与正确性 <a id="s3-9-contention"></a> [↑ 目录](#toc)
 
 **15. Ticketing / Booking（Ticketmaster）** <a id="sd-15"></a>
+> 订酒店的**搜索**部分（按日期找有空房的）见 [§3.17](#s3-17)。
+
 > 来源：Grokking Modern SD「Ticketmaster System Design」后半部分、「System Analysis vs. System Design」的售票小案例；小红书「System Design临时抱佛脚攻略」。
 
 - **估算**：1,000 城 × 5 影院 × 1,000 座 × 每天 2 场 × 70 B ≈ **700 MB/天**，约 21 GB/月，一年几百 GB——**存储不是难点，开售瞬间的并发才是**。课程在“开售”一段用“所有 DAU 同时到达”算出 1,562 台服务器，正是 §2.14 说的那个极端，别照搬。
@@ -2225,6 +2295,8 @@ public class Base58
 #### 异步长任务与管道 <a id="s3-9-async-pipelines"></a> [↑ 目录](#toc)
 
 **28. Video Streaming（YouTube）** <a id="sd-28"></a>
+> **60 分钟完整答案见 [§3.16](#s3-16)**；这里补充 CDN 部署、推荐和“问视频”。
+>
 > 来源：Grokking「The Reality Is More Complicated」等节。
 
 - **估算**见 [§2.14](#s2-14) 速查：存储随编码格式数线性放大，出网 ~12 Tbps。**成本中心是出网（egress）带宽，不是 QPS** → 边缘命中率（hit ratio）是关键指标（metrics）；低流量地区用公共 CDN，量大了自建更划算。
@@ -3304,7 +3376,261 @@ B. **播放**：客户端要某首歌，服务器返回带签名、几分钟过�
 </small>
 
 ---
+
+### 3.16 ★ YouTube：上传、转码、播放 <a id="s3-16"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 上传大文件、处理、播放；约 2 秒开播；搜索、推荐、直播不做 | *"Upload, process, watch. Search, recommendations and live streaming are out for today."* |
+> | 7–12′ 估算 | 每天 10 万次上传、1 亿次播放，1 : 1,000 → 出网约 11 PB/天，这是最大的成本 | *"Each upload is watched about a thousand times, so I can spend more on upload if it makes playback cheaper."* |
+> | 12–30′ 主流程 | 分片直传对象存储 → 每个切片一个转码任务 → manifest → READY；播放器读 manifest，从 CDN 一片一片拿 | *"The file never touches our servers: signed part URLs in, CDN segments out."* |
+> | 30–40′ 深挖 ① 爆款视频 | 决定：边缘合并相同请求 + origin shield。放弃：把所有新视频提前推到所有边缘。代价：第一批观众多等一次回源 | *"A million viewers miss at once; the origin should see one request per region, not a million."* |
+> | 40–50′ 深挖 ② 转码出错和回滚 | 决定：输出写到带版本的路径，manifest 指针最后才切。放弃：原地覆盖。代价：短期多存一份 | *"A bad encoder release is a data problem, so rollback means flipping the manifest pointer, not just redeploying."* |
+> | 50–57′ 失败 + 不做什么 | 转码积压时先出 360p；一家 CDN 挂了切另一家。指标：上传到可播放的时间、首帧延迟、卡顿率、CDN 命中率 | *"Under backlog I publish 360p first and add the higher qualities later."* |
+> | 57–60′ 总结 | 写路径慢但可重试；读路径几乎都是静态文件 | *"Slow, retryable writes; static, cacheable reads."* |
+
+> **题目（EN）**: *"Design YouTube: creators upload large videos, and viewers around the world can start watching within about two seconds on any device and network."*
+>
+> ```text
+> POST /videos                {"title":"My trip","sizeBytes":2000000000,"contentType":"video/mp4"}
+>                             -> {"videoId":"v9","uploadId":"u1","partSizeBytes":10000000}
+> POST /videos/v9/part-urls   {"uploadId":"u1","partNumbers":[1,2,3]}
+>                             -> {"urls":["https://raw.example.com/v9?part=1&sig=...", ...]}
+> POST /videos/v9/complete    {"uploadId":"u1","parts":[{"n":1,"checksum":"..."}, ...]}
+>                             -> 202 {"status":"PROCESSING"}
+> GET  /videos/v9             -> {"status":"READY","title":"My trip","manifestUrl":"https://cdn.example.com/v9/3/master.m3u8?sig=..."}
+> POST /videos/v9/views       {"viewId":"w-55"}   -> 202
+> ```
+>
+> 来源：小红书「系统设计面试：设计 YouTube」（Codemia.io，2026-12-23，视频，https://xhslink.com/o/2qeSk5YKez4 ）。上传、切片、播放、成本、爆款、播放计数来自视频；API、数据模型、回滚、降级和标了“补充”的数字是按 60 分钟面试补全的。推荐、per-shot encoding、“问视频”见 [§3.9 #28](#sd-28)。
+
+**先问清的需求（scoping）**
+
+| 问什么 | 为什么影响设计 | 默认假设 |
+|---|---|---|
+| 范围：搜索、推荐、直播 | 各是一道单独的题 | 不做，说成以后再加 |
+| 文件最大多大 | 决定要不要分片和断点续传 | 最大 10 GB |
+| 上传后多久能看 | 决定转码的并行度 | 几分钟内，可以先出低清 |
+| 开播要多快、观众在哪 | 决定要不要 CDN | 约 2 秒，全球 |
+| 播放数要多准 | 决定能不能异步汇总 | 晚一两分钟没关系 |
+
+**估算（back-of-the-envelope）**
+- 上传：10 万/天 ≈ **1.2/秒**。播放：1 亿/天 ≈ **1,157/秒**，峰值 3–5 倍。
+- 一次播放：平均看 7.5 分钟 × 2 Mbps ≈ 112.5 MB。× 1 亿 = **11.25 PB/天 ≈ 130 GB/秒**（约 1 Tbps 平均）。
+- 切片请求（补充）：7.5 分钟 ÷ 2 秒 = 225 个切片，× 1 亿 ≈ **26 万次/秒**。切片改成 4 秒，请求数减半，但换清晰度会慢一点。
+- 每月的钱（视频给的数）：
+
+| 项目 | 每月 | 怎么来的 |
+|---|---|---|
+| CDN 出网 | **约 $13.5M** | 11.25 PB/天 × 约 $0.04/GB ≈ $450K/天 |
+| 存储 | 约 $720K | 约为 CDN 的 1/19 |
+| 转码 | 约 $500K | 约为 CDN 的 1/27 |
+
+- 结论：**省钱先省出网的字节**。[§2.14](#s2-14) 里 YouTube 的数字用的是另一组假设（每分钟上传 500 小时），面试里选一组讲到底。
+
+> EN: *"We push about eleven petabytes a day. At four cents a gigabyte that's thirteen million dollars a month, versus well under a million each for storage and transcoding. So the metric I optimize is bytes delivered."*
+
+**数据模型**
+
+| 表 / 路径 | 主键 | 内容 |
+|---|---|---|
+| `videos` | `video_id` | 标题、作者、时长、`status`（UPLOADING / PROCESSING / READY / FAILED）、**`manifest_version`** |
+| `transcode_tasks` | `(video_id, version, quality, segment_no)` | `status`、`attempt`；主键保证同一个任务只有一行 |
+| 对象存储：原始文件 | `raw/{video_id}` | 处理完转冷存储，将来换新编码还要用 |
+| 对象存储：切片 | `seg/{video_id}/{version}/{quality}/{segment_no}` | 路径固定，重跑只会覆盖自己 |
+| `view_counts` | `(video_id, minute)` | 每分钟一行汇总 |
+
+#### 主流程：直传 → 并行转码 → manifest → CDN 播放 <a id="s3-16-flow"></a> [↑ 目录](#toc)
+
+![YouTube：分片直传、按切片并行转码、manifest、CDN 与 origin shield|900](img/44-youtube-upload-playback.svg)
+
+**上传和处理**
+
+1–3. App 经负载均衡（load balancer）和 API 网关（API gateway）调 **Upload service**：在 Metadata DB 建一行 `UPLOADING`，返回每一片的 presigned URL（带签名、会过期、只能写一个指定位置的地址）。
+4. App 把文件切成 5–25 MB 一片，**并行直传对象存储**，每片带校验和（checksum）。10 GB 传到 8 GB 断网，只重传剩下的 2 GB。
+5. 传完后对象存储发事件，拆成任务进队列。10 分钟的视频按 2 秒切成 300 片，× 4 种清晰度 = **1,200 个独立任务**。
+6. **Transcode workers** 并行跑，哪个失败只重跑哪个。每个切片都从 keyframe（一张完整的画面）开始，所以播放器可以从任何一片开始播，也可以在任何一片换清晰度。
+7. 切片写进 Segment store。1,200 个都完成后写 manifest（列出每种清晰度有哪些切片的清单，HLS 是 `.m3u8`，DASH 是 `.mpd`），再把 `videos.status` 改成 `READY`。
+
+**播放**
+
+A. App 问 **Playback service** 要标题和 manifest URL，绝大多数直接命中缓存。
+B. 播放器从最近的 **CDN edge** 读 manifest，再一片一片拿。每片按当时的网速选清晰度，这叫自适应码率（adaptive bitrate）。播放器提前存 10–30 秒，掉到 10 秒左右就降一档。边缘没有才经 origin shield 回源。
+
+> EN: *"The client uploads parts straight to object storage with signed URLs. A completion event fans out one transcode task per segment per quality, so a ten-minute video becomes twelve hundred small retryable jobs. When they're all done I write the manifest and flip the video to ready. Playback reads the manifest and pulls segments from the nearest edge, picking a quality for each one."*
+
+#### 深挖 <a id="s3-16-deep"></a> [↑ 目录](#toc)
+
+- **① 为什么不经过自己的服务器上传**
+  - 2 GB 文件在 10 Mbps 上行要传约 27 分钟，这段时间一直占着一个连接，服务器重启就断。
+  - 直传后我们的服务器只签 URL。代价：上传前看不到内容，所以大小和类型写进签名里限制，病毒扫描和审核放在传完之后、READY 之前。
+- **② 爆款视频：一百万人同时点开，边缘还没有副本**
+  - **请求合并（request coalescing）**：同一个边缘上对同一片的请求只放一个去回源，其他人等它回来。
+  - **origin shield**：所有边缘和对象存储之间再加一层缓存，每个区域只回源一次。
+  - 代价：shield 多一跳，并且成了关键节点，要多副本；它挂了要能绕过去直接回源，同时限制并发。
+  - *"Coalescing turns a million misses at one edge into one, and the shield turns hundreds of edges into one fetch per region."*
+- **③ 播放计数：一个视频每秒 1 万次播放**
+  - 每次播放都更新同一行，那一行会变成热点。改成事件进 Kafka，流处理按分钟汇总：60 万次播放变成 **1 次写**。
+  - 汇总结果按 `(video_id, minute)` 覆盖写，任务重跑不会多算。刷量过滤放在汇总之前，按 `viewId` 去重。
+  - 代价：数字晚一两分钟。更细的计数讨论见 [#43 Like System](#sd-43)。
+- **④ 省钱：换更省字节的编码**
+  - AV1 的文件大约是 H.264 的一半。视频算的是全部换掉每月省约 $6.75M；**实际要看多少设备能播 AV1**，不能播的还要保留 H.264（补充）。
+  - AV1 转码更贵，但只花一次；所以先给播放量高的视频做，长尾视频不做。
+  - 量再大就自建 CDN：YouTube 是 Google Global Cache，Netflix 是 Open Connect，把服务器放进运营商机房。
+  - *"AV1 costs more compute once and saves bytes on every view, so I'd re-encode only the videos that earn it."*
+
+**接下来十分钟会怎样（故障题）**（补充；答法见 [Staff level 要求](staff%20level%20system%20design要求.md)）
+
+| 出了什么事 | 先止血 | 牺牲什么 | 看什么指标 |
+|---|---|---|---|
+| 转码积压 | 先只跑 360p，做完就 READY；高清排后面 | 新视频头几十分钟只有低清 | 最老任务等了多久；上传到 READY 的 p99 |
+| 新版编码器写出花屏的切片 | 停掉新版本，`manifest_version` 指回旧版本，清 CDN 上的 manifest | 受影响的视频暂时用旧编码 | 各编码版本的播放错误率 |
+| 一家 CDN 在某个地区变慢（返回 200，但很慢） | 按播放器上报的卡顿率把那个地区切到另一家 | 新 CDN 是冷的，回源会涨，所以分批切 | 按地区 + CDN 看卡顿率和首帧延迟 |
+
+- **回滚为什么容易**：切片路径带版本，新旧两份都在，READY 之后要改的只有一个指针。如果当初原地覆盖，就只能全部重新转码。
+- **灰度（canary）**：新编码器先只处理 1% 的新视频，对比播放错误率和画质分数，再放量。
+
+> EN: *"The CDN keeps returning 200s, so health checks stay green. I'd catch it from player-side rebuffering by region and CDN, and shift traffic in steps, because the second CDN starts cold."*
+
+**不做什么（v1）**：搜索、推荐、直播、自建 CDN、全量 AV1。
+
+**追问 & 英文回答**
+- *"Why not upload through your own servers?"* → *"A two-gigabyte upload would hold a connection for about half an hour. Signed URLs let storage absorb that, and our servers only hand out permissions."*
+- *"How does the player pick a quality?"* → *"Per segment, from measured bandwidth and how many seconds are buffered. If the buffer drops to about ten seconds, it steps down."*
+- *"What happens when a video goes viral?"* → *"Edges coalesce identical misses and go through an origin shield, so storage sees about one fetch per region."*
+- *"Where does most of the money go?"* → *"CDN egress, by more than ten to one. So I'd work on hit ratio and codecs before touching storage."*
+- *"A worker crashes halfway through a segment?"* → *"The task reappears after its visibility timeout. The output path is fixed, so the rerun overwrites the same object."*
+- *"A creator makes a video private?"* → *"New playback requests are refused at once. URLs already issued expire within minutes, and I purge the manifest from the CDN."*
+
 ---
+
+### 3.17 ★ Booking.com：按城市和日期找有空房的酒店 <a id="s3-17"></a> [↑ 目录](#toc)
+
+> **60 分钟讲法（60-minute talk track）**：面试时只主动讲这张表；下面的内容是被追问时的备用材料。时间按 [§1.3](#s1-3)。
+>
+> | 时间 | 讲什么 | Say it |
+> |---|---|---|
+> | 0–7′ 需求 | 城市或地图范围 + 日期 + 人数 → 每晚都有房的酒店，排好序，< 500 ms；下单要准 | *"Search can be a few seconds stale. Booking cannot."* |
+> | 7–12′ 估算 | 500 万家酒店，峰值 20 万次搜索/秒；逐晚查库存至少 1.2 亿行/秒 → 不能打数据库 | *"Two hundred candidates times three nights times two hundred thousand searches is a hundred and twenty million row reads a second."* |
+> | 12–30′ 主流程 | Elasticsearch 找 100–200 家候选 → 逐晚检查库存 → 排序出第一页；下单时在数据库里条件更新 | *"Stage one narrows five million hotels to two hundred. Stage two checks every night."* |
+> | 30–40′ 深挖 ① 第二步怎么扛住 | 决定：每晚的余房数和价格全部放内存，由库存变更流更新。放弃：每次搜索都查库存库。代价：晚几秒 | *"Nine gigabytes holds every room count for a year, so each node keeps a full copy in memory."* |
+> | 40–50′ 深挖 ② 缓存和下单 | 决定：候选酒店缓存 5 分钟，整页结果只缓存 30–60 秒；下单重新检查。放弃：长时间缓存整页结果 | *"I cache what rarely changes, the candidates, and re-check what does, the rooms."* |
+> | 50–57′ 失败 + 不做什么 | 变更流落后就在页面上提示并缩短缓存；不做：个性化排序、动态定价。指标：搜索 p99、“点进去没房”的比例 | *"The metric users feel is how often a result turns out to be sold out."* |
+> | 57–60′ 总结 | 搜索是预览，下单才是承诺 | *"Search is a preview, not a promise."* |
+
+> **题目（EN）**: *"Design hotel search for Booking.com: given a place, check-in and check-out dates and a number of guests, return hotels that have a room for every night, ranked, in under half a second."*
+>
+> ```text
+> GET  /hotels/search?cityId=sf&checkIn=2027-06-10&checkOut=2027-06-13&guests=2&rooms=1&cursor=
+>                      -> {"hotels":[{"hotelId":"h7","roomTypeId":"r2","totalPrice":612.00}, ...],"cursor":"..."}
+> POST /bookings       {"hotelId":"h7","roomTypeId":"r2","checkIn":"2027-06-10","checkOut":"2027-06-13",
+>                       "expectedPrice":612.00}          Idempotency-Key: k-31
+>                      -> 201 {"bookingId":"b88","status":"HELD","holdExpiresAt":"..."}
+>                      -> 409 {"reason":"SOLD_OUT"}  or  409 {"reason":"PRICE_CHANGED","newPrice":640.00}
+> ```
+>
+> 来源：小红书「System Design拆解 - Booking.com如何找房」（Harold Z.，2026-12-20，视频，https://xhslink.com/o/7uQJEKhQmoo ）。两阶段查询、500 万家、20 万次/秒、< 500 ms 和“preview, not a promise”来自视频；视频结尾留了“热门城市能不能缓存”没有回答。内存库存、缓存答案、下单、故障和其余数字是补全的。
+
+**先问清的需求（scoping）**
+
+| 问什么 | 为什么影响设计 | 默认假设 |
+|---|---|---|
+| 搜索结果能旧多久 | 决定能不能用索引和内存副本 | 几秒可以；下单必须准 |
+| 6/10 入住、6/13 退房算几晚 | 最容易错的边界 | 3 晚：10、11、12，不含退房日 |
+| 三晚能不能换房型 | 决定检查的单位 | 不能，同一个房型三晚都要有 |
+| 一次订几间 | 决定存“有没有”还是“有几间” | 1–8 间，所以存数量 |
+| 能提前多久订 | 决定库存有多大 | 365 天 |
+
+**估算（back-of-the-envelope）**（酒店数和 QPS 来自视频，其余是假设）
+- 库存行数：500 万家 × 5 种房型 × 365 晚 ≈ **91 亿行**。
+- 第二步的读取量：20 万次/秒 × 200 家 × 3 晚 = **1.2 亿行/秒**，这还只算每家 1 种房型；5 种房型是 6 亿行/秒。**这是视频没讲的漏洞**：分成两步以后，第二步直接查库存表仍然扛不住。
+- 放内存有多大：余房数每晚 1 字节 → 91 亿 × 1 B ≈ **9 GB**；价格每晚 4 字节 → 约 **36 GB**。一台 128 GB 内存的机器放得下完整的一份。
+- Elasticsearch：500 万个文档 × 约 2 KB ≈ 10 GB，数据很小，难点是 QPS，靠多副本。
+
+> EN: *"The data is small; the read rate is the problem. Every room count for the next year is about nine gigabytes, so I'd rather replicate it in memory than shard a database for six hundred million reads a second."*
+
+**数据模型**
+
+| 存在哪里 | 主键 | 内容 |
+|---|---|---|
+| Elasticsearch `hotels` | `hotel_id` | 坐标（`geo_point`）、城市、评分、设施、每种房型住几人。**不放每晚库存** |
+| SQL `room_inventory` | `(hotel_id, room_type_id, night)`，按 `hotel_id` 分片 | `available`、`price`、`version` |
+| SQL `bookings` | `booking_id` | 状态（HELD / CONFIRMED / CANCELLED / EXPIRED）、`hold_expires_at`、`idempotency_key` 唯一 |
+| Availability service 的内存 | `(hotel_id, room_type_id)` → 365 格数组 | 每晚的余房数和价格 |
+
+为什么库存不放进 Elasticsearch：每订一间房就要更新文档，Elasticsearch 的更新是重写整个文档，再等刷新（默认约 1 秒）才搜得到；91 亿个“晚”也会把索引撑大几个数量级。
+
+#### 主流程：找候选 → 逐晚检查 → 排序；下单再查一次 <a id="s3-17-flow"></a> [↑ 目录](#toc)
+
+![Booking 找房：Elasticsearch 找候选，内存里逐晚检查，只有下单才改库存|900](img/45-hotel-search-two-stage.svg)
+
+1–2. 请求经负载均衡（load balancer）和 API 网关（API gateway）到 **Search service**。
+3. 问 **Elasticsearch**：城市或地图范围 + 评分 + 设施 + 能住 2 人 → 按基础分返回 **100–200 家候选**。
+4. 把候选 ID 一次发给 **Availability service**：每家至少有一种房型在 10、11、12 三晚都有房，才留下，同时返回总价。然后 Search service 按评分、价格、位置排序，返回第一页 25 家。
+
+- **候选不够一页怎么办**：旺季 200 家可能只剩 8 家有房。用游标（`search_after`）再取下一批 200 家，最多 3 轮；还不够就如实返回已有的，并建议换日期或扩大范围。
+
+下单走另一条路：
+
+A. **Booking service** 拿到酒店、房型、日期和用户看到的价格。
+B. 在 **Inventory DB** 的一个事务里重新检查并扣库存：
+   ```sql
+   UPDATE room_inventory
+   SET available = available - 1, version = version + 1
+   WHERE hotel_id = 'h7' AND room_type_id = 'r2'
+     AND night IN ('2027-06-10', '2027-06-11', '2027-06-12')
+     AND available >= 1;
+   -- must affect exactly 3 rows, otherwise ROLLBACK and return SOLD_OUT
+   ```
+   同一个事务里核对价格、插入一行 `HELD` 的订单，留房 10 分钟等付款，过期释放（和 [#15](#sd-15) 一样）。
+C–D. 库存变化经 CDC（从数据库日志读出每次修改）进 **Kafka**，每个 Availability 节点都消费，更新自己内存里的那几格。
+
+> EN: *"Elasticsearch gives me one or two hundred candidates from static attributes. The availability service checks each night in memory and drops anything with a sold-out night. Booking then re-checks against the database with a conditional update that must touch exactly three rows."*
+
+**时间预算（500 ms，补充）**：网关 20 + Elasticsearch 150 + 内存检查 20 + 排序和取图片文字 60 = 250 ms，剩下的留给取第二批候选和尾延迟（tail latency）。
+
+#### 深挖 <a id="s3-17-deep"></a> [↑ 目录](#toc)
+
+- **① 第二步怎么扛住 6 亿次检查**
+  - 每个节点内存里有完整的一份，检查 200 家 × 5 种房型 × 3 晚 = 3,000 次数组读取，不到 1 毫秒。加节点就能线性扩容，不用跨分片合并。
+  - 新节点启动：先加载快照，再从快照对应的 Kafka offset 往后追，追上了才接流量。
+  - 放弃的方案：Redis 按酒店分片。一次搜索的 200 家散在很多分片上，要并行发很多请求，最慢的那个决定延迟。
+  - 代价：每个节点都要消费全部库存变更；数据比数据库晚几秒。
+- **② 热门城市的搜索结果能不能缓存，缓存多久**（视频留的问题）
+  - **候选酒店可以缓存 5 分钟**：key = 城市 + 筛选条件 + 人数，**不含日期**，所以命中率高；酒店的位置和设施几乎不变。
+  - **整页结果只缓存 30–60 秒**：key 里要加日期，组合多，命中率低，而且房间会卖掉。只对最热的城市 + 周末这类组合有用。
+  - 不管缓存什么，下单都重新检查。快满的酒店可以跳过缓存。
+  - *"Yes, but I cache the two stages differently: candidates for about five minutes, since hotels don't move, and full result pages for under a minute. Booking always re-checks, so a stale cache costs a disappointed click, never a double booking."*
+- **③ 两个人抢最后一间房**
+  - 条件更新只让一个人成功，另一个影响的行数不是 3，回滚，返回 `SOLD_OUT`。
+  - 住 10–12 和住 11–13 的两个人会锁到重叠的行，所以**先按日期顺序锁行**（`SELECT ... ORDER BY night FOR UPDATE`）再更新，避免死锁（deadlock）。
+- **④ 价格变了**
+  - 下单带上 `expectedPrice`。数据库里的价格不一样，就返回 `PRICE_CHANGED` 和新价格，让用户确认，不能悄悄按新价扣款。
+
+**接下来十分钟会怎样（故障题）**（补充；答法见 [Staff level 要求](staff%20level%20system%20design要求.md)）
+
+| 出了什么事 | 先止血 | 牺牲什么 | 看什么指标 |
+|---|---|---|---|
+| Elasticsearch 变慢 | 缓存的候选延长到 1 小时；没缓存的城市只按城市 + 评分查，关掉复杂筛选 | 筛选功能变少 | Elasticsearch p99、缓存命中率 |
+| 库存变更流落后 5 分钟 | 继续搜索；最后一两间的酒店标“确认时可能已订完”；下单照样准 | 更多人点进去发现没房 | 每个节点落后多少秒、下单 `SOLD_OUT` 的比例 |
+| 新版索引把城市归类错了 | alias（指向当前索引的别名）切回旧索引 | 旧索引少了最近几小时的新酒店，重放变更补上 | 各城市的“零结果”比例 |
+| 一个节点内存数据错了（返回 200，但结果不对） | 摘掉它，从快照重建 | 其他节点负载上升 | 抽样和数据库对账的不一致率 |
+
+> EN: *"If the inventory stream lags five minutes, search still works and booking is still correct. What degrades is the click-to-sold-out rate, so that's the alert, along with stream lag per node."*
+
+**不做什么（v1）**：个性化排序、动态定价、跨酒店拼房。
+
+**追问 & 英文回答**
+- *"Why not do it all in one database query?"* → *"One search would touch thousands of hotels and tens of thousands of inventory rows. At two hundred thousand searches a second no database survives that."*
+- *"Why not put availability in Elasticsearch?"* → *"Room counts change on every booking, and each change rewrites a document. I keep slow-changing attributes in the index and fast-changing counts in memory."*
+- *"What if only a few of the two hundred candidates have rooms?"* → *"I fetch the next batch with a cursor, up to three rounds, inside the latency budget. After that I return what I have and suggest other dates."*
+- *"How stale can the results be?"* → *"A few seconds normally. The booking transaction is the only source of truth, so staleness can waste a click but can't oversell."*
+- *"What changes at ten times the traffic?"* → *"Availability nodes and Elasticsearch replicas scale out. The booking database doesn't care, because bookings are a tiny fraction of searches."*
+
+---
+
 ## 4. 把我做过的系统当设计题来讲 <a id="s4"></a> [↑ 目录](#toc)
 
 区分“讲一个自己设计的项目”和“从零 Design X”：前者讲你当时的约束、你的决定、否决过的方案和代价；后者按本书通用框架推导，不把熟悉的既有平台机制都算作自己的设计。

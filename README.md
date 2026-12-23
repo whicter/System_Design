@@ -9,7 +9,7 @@ System design notes: Staff-level interview prep (framework, building blocks, que
 
 | 分类 Section | 篇数 Pages | 题数 Problems | 入口 Start here |
 |---|---|---|---|
-| **面试准备（2026）** | 2 | — | [Staff 级系统设计](05-system-design.md)<br>[面试前速记卡](05a-sa-course-cheatsheet.md) |
+| **面试准备（2026）** | 3 | — | [Staff 级系统设计](05-system-design.md)<br>[Staff 级要求：怎么防止被降级](staff%20level%20system%20design要求.md)<br>[面试前速记卡](05a-sa-course-cheatsheet.md) |
 | **经典设计题（2022）** | 28 | 3 | [LeetCode / LintCode Design Question](design/leetcode-lintcode-design-question.md)<br>[OO Design](design/oo-design.md)<br>[System Design](design/system-design.md) |
 
 完整目录见 [SUMMARY.md](SUMMARY.md)，网站左侧导航与它一致。

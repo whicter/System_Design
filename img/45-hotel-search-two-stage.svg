@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1330 560" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 L3,5 z" fill="#111"/></marker></defs>
+<style>.t{font-size:17px;fill:#111;text-anchor:middle}.s{font-size:13.5px;fill:#444;text-anchor:middle}.l{font-size:13.5px;fill:#111}.arr{stroke:#111;stroke-width:1.6;fill:none;marker-end:url(#a)}</style>
+<rect width="1330" height="560" fill="#fff"/><rect x="8" y="8" width="1314" height="510" fill="none" stroke="#111" stroke-width="1.6"/>
+<g transform="translate(80,250)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="-18" r="14"/><path d="M-28,32 C-28,-6 28,-6 28,32 Z"/></g></g>
+<text x="80" y="303" class="t">Traveler</text>
+<text x="80" y="320" class="s">3 nights, 2 guests</text>
+<g transform="translate(230,250)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle r="33"/><path d="M-19,0 H-5 M-5,0 L14,-15 M-5,0 H17 M-5,0 L14,15" fill="none"/><path d="M14,-15 h0.1 M17,0 h0.1 M14,15 h0.1" stroke-width="8"/></g></g>
+<text x="230" y="303" class="t">Load balancer</text>
+<text x="230" y="320" class="s">picks an instance</text>
+<g transform="translate(380,250)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-32 L28,-21 V0 C28,18 14,28 0,34 C-14,28 -28,18 -28,0 V-21 Z"/><path d="M-11,1 L-3,9 L12,-8" fill="none"/></g></g>
+<text x="380" y="303" class="t">API gateway</text>
+<text x="380" y="320" class="s">auth, rate limit</text>
+<g transform="translate(560,120)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="560" y="173" class="t">Search service</text>
+<text x="560" y="190" class="s">filter, rank, page</text>
+<g transform="translate(560,390)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="560" y="443" class="t">Booking service</text>
+<text x="560" y="460" class="s">re-checks room, price</text>
+<g transform="translate(790,90)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-30,-30 V30 H32" fill="none"/><path d="M-14,12 h0.1 M-4,2 h0.1 M-12,-6 h0.1 M18,-20 h0.1 M20,10 h0.1" stroke-width="9"/></g></g>
+<text x="790" y="143" class="t">Elasticsearch</text>
+<text x="790" y="160" class="s">place, rating, amenities</text>
+<g transform="translate(1180,215)"><g transform="translate(8,-8)"><g fill="#fff" stroke="#B4C6D9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g><g transform="translate(-4,4)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-32" y="-28" width="64" height="25" rx="5"/><rect x="-32" y="3" width="64" height="25" rx="5"/><path d="M-20,-15.5 H2 M-20,15.5 H2 M19,-15.5 h0.1 M19,15.5 h0.1" stroke-width="4"/></g></g></g>
+<text x="1180" y="268" class="t">Availability service</text>
+<text x="1180" y="285" class="s">rooms and price per night,</text>
+<text x="1180" y="301" class="s">all in memory</text>
+<g transform="translate(790,390)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-28,-22 V22 C-28,36 28,36 28,22 V-22"/><ellipse cx="0" cy="-22" rx="28" ry="10"/><path d="M-28,-6 C-28,6 28,6 28,-6 M-28,9 C-28,21 28,21 28,9" fill="none"/></g></g>
+<text x="790" y="443" class="t">Inventory DB</text>
+<text x="790" y="460" class="s">SQL, one row per</text>
+<text x="790" y="476" class="s">room type per night</text>
+<g transform="translate(990,390)"><g fill="#EEF4FA" stroke="#2F5D8C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-38" y="-18" width="76" height="36" rx="5"/><path d="M-19,-18 V18 M0,-18 V18 M19,-18 V18"/></g></g>
+<text x="990" y="443" class="t">Kafka</text>
+<text x="990" y="460" class="s">key = hotel ID</text>
+<path d="M128,250 L182,250" class="arr"/>
+<circle cx="155" cy="236" r="12" fill="#2F5D8C"/><text x="155" y="241" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">1</text>
+<path d="M278,250 L332,250" class="arr"/>
+<path d="M424,222 L506,134" class="arr"/>
+<circle cx="458" cy="176" r="12" fill="#2F5D8C"/><text x="458" y="181" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">2</text>
+<path d="M424,275 L508,365" class="arr"/>
+<circle cx="458" cy="330" r="12" fill="#2F5D8C"/><text x="458" y="335" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">A</text>
+<path d="M612,105 L738,90" class="arr"/>
+<circle cx="675" cy="82" r="12" fill="#2F5D8C"/><text x="675" y="87" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">3</text>
+<text x="675" y="122" class="l" style="text-anchor:middle">100-200 hotels</text>
+<path d="M612,140 C760,215 980,215 1128,215" class="arr"/>
+<circle cx="880" cy="208" r="12" fill="#2F5D8C"/><text x="880" y="213" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">4</text>
+<text x="880" y="238" class="l" style="text-anchor:middle">every night &gt; 0?</text>
+<path d="M612,390 L742,390" class="arr"/>
+<circle cx="677" cy="376" r="12" fill="#2F5D8C"/><text x="677" y="381" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">B</text>
+<path d="M838,390 L942,390" class="arr"/>
+<circle cx="890" cy="376" r="12" fill="#2F5D8C"/><text x="890" y="381" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">C</text>
+<path d="M1038,375 L1140,312" class="arr"/>
+<circle cx="1078" cy="334" r="12" fill="#2F5D8C"/><text x="1078" y="339" style="font-size:14px;font-weight:700;fill:#fff;text-anchor:middle">D</text>
+<text x="665.0" y="545" class="t">Search finds candidates, then checks every night in memory (1-4); booking is the only place that takes a room (A-D)</text></svg>
